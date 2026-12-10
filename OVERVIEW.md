@@ -59,7 +59,11 @@ no disk space.
 - Broken workspaces are archived through the Paseo SDK; no files are touched.
 - Caches must sit below the user home and must not be reached through a symbolic link. Cache
   contents are removed while the directory itself is kept.
-- Large files must sit inside a configured root and are never selected automatically.
+- Large files must sit inside a configured root and are never selected automatically. They go to
+  the Trash (Recycle Bin on Windows), never straight to permanent deletion. Their space is freed
+  when the Trash is emptied.
+- Cache paths reported by tools are resolved from the user home, so project config cannot redirect
+  a cache cleanup into a repository.
 - Excluded paths from settings protect their own folder and every parent folder.
 - Only one cleanup runs on a host at a time.
 

@@ -556,9 +556,13 @@ export function CleanerScreen({ theme, layout, host }: PluginScreenProps) {
   useEffect(() => {
     if (previousBusy.current === "clean" && busy === null && lastRun) {
       const failed = lastRun.results.filter((entry) => !entry.ok);
+      const trashNote =
+        lastRun.trashedBytes > 0 ? ` · ${formatBytes(lastRun.trashedBytes)} moved to the Trash` : "";
       if (failed.length === 0) {
         toast.show(
-          lastRun.freedBytes > 0 ? `Freed ${formatBytes(lastRun.freedBytes)}` : "Cleanup finished",
+          lastRun.freedBytes > 0 || lastRun.trashedBytes > 0
+            ? `Freed ${formatBytes(lastRun.freedBytes)}${trashNote}`
+            : "Cleanup finished",
           { variant: "success" },
         );
       } else if (failed.length === lastRun.results.length) {
@@ -1036,6 +1040,9 @@ export function CleanerScreen({ theme, layout, host }: PluginScreenProps) {
               <View style={{ ...card, padding: compact ? 14 : 18, gap: 8 }}>
                 <Text style={{ color: colors.foreground, fontSize: 14, fontWeight: "600" }}>
                   Last cleanup · freed {formatBytes(lastRun.freedBytes)}
+                  {lastRun.trashedBytes > 0
+                    ? ` · ${formatBytes(lastRun.trashedBytes)} in the Trash (empty it to free the space)`
+                    : ""}
                 </Text>
                 {lastRun.results.map((entry, index) => {
                   const title = lastTitles[entry.id] ?? items.find((item) => item.id === entry.id)?.title ?? entry.id;
@@ -1049,7 +1056,7 @@ export function CleanerScreen({ theme, layout, host }: PluginScreenProps) {
                         />
                         <Text style={{ color: colors.foreground, fontSize: 12.5, flex: 1 }}>{title}</Text>
                         <Text style={{ color: colors.foregroundMuted, fontSize: 11.5 }}>
-                          {entry.ok ? formatBytes(entry.bytes) : "skipped"}
+                          {entry.ok ? `${formatBytes(entry.bytes)}${entry.trashed ? " · in Trash" : ""}` : "skipped"}
                         </Text>
                       </View>
                       {entry.message ? (
@@ -1257,6 +1264,12 @@ export function CleanerScreen({ theme, layout, host }: PluginScreenProps) {
             <Text style={{ color: colors.statusDanger, fontSize: 13, lineHeight: 19 }}>
               {destructiveItems.length} selected item{destructiveItems.length === 1 ? " can" : "s can"} lose
               data: uncommitted files or a large file.
+            </Text>
+          ) : null}
+          {selectedItems.some((item) => item.kind === "large-file") ? (
+            <Text style={{ color: colors.foregroundMuted, fontSize: 12.5, lineHeight: 18 }}>
+              Large files go to the Trash, so you can put them back. Their space is freed when you empty the
+              Trash.
             </Text>
           ) : null}
           {reviewItems.length > 0 ? (

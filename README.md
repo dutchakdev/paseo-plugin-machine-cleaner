@@ -101,12 +101,20 @@ Removal guards:
 - worktrees and leftover folders must sit inside the configured worktrees root or `PASEO_HOME`;
 - logs, backups and plugin copies must sit inside `PASEO_HOME`;
 - caches must sit at least two levels below the user home and must not sit behind a symbolic link;
-  their contents are emptied and the directory itself is kept;
+  their contents are emptied and the directory itself is kept. Tools that report their cache path
+  (`npm`, `pnpm`, `yarn`, `pip`, `uv`, `go`) are asked from the user home, so project config in the
+  daemon's working directory cannot point a "cache" at a folder inside a repository;
 - excluded paths from Settings protect their own folders and every parent folder from recursive
   deletion;
-- large files must sit inside the configured large-file roots;
-- worktrees go through `git worktree remove --force`; a refusal, a lock, or an unreadable Git status
-  stops the item — the plugin never falls back to `rm` for a git worktree;
+- large files must sit inside the configured large-file roots, and they go to the Trash instead of
+  being deleted: `~/.Trash` on macOS, the freedesktop.org Trash on Linux (restorable from the file
+  manager), the Recycle Bin on Windows. A file on another volume goes to that volume's trash
+  (`.Trashes/<uid>` or `.Trash-<uid>`). If the move fails, the file stays where it is. The space
+  comes back when you empty the Trash, so the cleanup result lists these bytes separately from the
+  freed ones;
+- worktrees go through `git worktree remove`, with `--force` only for a worktree confirmed as
+  destructive; a refusal, a lock, or an unreadable Git status stops the item. The plugin never falls
+  back to `rm` for a git worktree;
 - branches go through `git branch -d`, so git refuses anything not merged;
 - broken workspaces are archived through the Paseo SDK, which touches no files.
 

@@ -87,7 +87,7 @@ export interface RunResult {
 export async function run(
   command: string,
   args: string[],
-  options: { cwd?: string; timeoutMs?: number } = {},
+  options: { cwd?: string; timeoutMs?: number; env?: Record<string, string> } = {},
 ): Promise<RunResult> {
   return new Promise((resolvePromise) => {
     execFile(
@@ -98,7 +98,7 @@ export async function run(
         timeout: options.timeoutMs ?? 20_000,
         maxBuffer: 8 * 1024 * 1024,
         windowsHide: true,
-        env: { ...process.env, GIT_TERMINAL_PROMPT: "0", LC_ALL: "C" },
+        env: { ...process.env, GIT_TERMINAL_PROMPT: "0", LC_ALL: "C", ...options.env },
       },
       (error, stdout, stderr) => {
         const code =
@@ -1318,12 +1318,17 @@ const CACHE_DEFINITIONS: readonly CacheDefinition[] = [
   },
 ];
 
-async function commandPath(command: { bin: string; args: string[]; child?: string }): Promise<string | null> {
+/**
+ * Asks a tool for its cache path. It runs in the user home, not the daemon's working directory:
+ * project config there (`.npmrc`, `uv.toml`, `pnpm-workspace.yaml`) can point the "cache" at a
+ * folder inside a repository, which a cleanup would then empty.
+ */
+export async function commandPath(command: { bin: string; args: string[]; child?: string }): Promise<string | null> {
   const binaries = IS_WINDOWS
     ? [command.bin, `${command.bin}.cmd`, `${command.bin}.exe`]
     : [command.bin];
   for (const bin of binaries) {
-    const result = await run(bin, command.args, { timeoutMs: 5_000 });
+    const result = await run(bin, command.args, { cwd: homedir(), timeoutMs: 5_000 });
     if (!result.ok) continue;
     const line = result.stdout
       .split(/\r?\n/)

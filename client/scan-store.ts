@@ -20,6 +20,8 @@ export interface Progress {
 
 export interface CleanRun {
   freedBytes: number;
+  /** Bytes moved to the Trash: they come back only when the Trash is emptied. */
+  trashedBytes: number;
   results: CleanItemResult[];
 }
 
@@ -367,12 +369,13 @@ export async function cleanSelected() {
     progress: null,
     error: null,
     failures: [],
-    lastRun: { freedBytes: 0, results: [] },
+    lastRun: { freedBytes: 0, trashedBytes: 0, results: [] },
     lastTitles: titles,
   });
 
   const results: CleanItemResult[] = [];
   let freed = 0;
+  let trashed = 0;
   for (let index = 0; index < targets.length; index += 1) {
     if (token !== currentToken) return;
     const item = targets[index]!;
@@ -380,11 +383,12 @@ export async function cleanSelected() {
     try {
       const result = await rpc.cleanItem({ token, id: item.id, expectedRisk: item.risk });
       results.push(result);
-      if (result.ok) freed += result.bytes;
+      if (result.ok && result.trashed) trashed += result.bytes;
+      else if (result.ok) freed += result.bytes;
     } catch (error) {
-      results.push({ id: item.id, ok: false, bytes: 0, message: errorText(error) });
+      results.push({ id: item.id, ok: false, bytes: 0, trashed: false, message: errorText(error) });
     }
-    set({ lastRun: { freedBytes: freed, results: [...results] } });
+    set({ lastRun: { freedBytes: freed, trashedBytes: trashed, results: [...results] } });
   }
 
   const failed = results.filter((entry) => !entry.ok);

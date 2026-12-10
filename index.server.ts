@@ -171,11 +171,11 @@ export default function contribute(server: PluginServerContext) {
   server.handle(cleanItemRpc, async (input, { paseo }) => {
     const plan = getLivePlan(input.token);
     if (!plan) {
-      return { id: input.id, ok: false, bytes: 0, message: "Scan expired; rescan before cleaning." };
+      return { id: input.id, ok: false, bytes: 0, trashed: false, message: "Scan expired; rescan before cleaning." };
     }
     const item = plan.artifacts.get(input.id);
     if (!item) {
-      return { id: input.id, ok: false, bytes: 0, message: "Not found in this scan; rescan." };
+      return { id: input.id, ok: false, bytes: 0, trashed: false, message: "Not found in this scan; rescan." };
     }
     const result = await cleanArtifact(
       item,
@@ -186,7 +186,9 @@ export default function contribute(server: PluginServerContext) {
       input.expectedRisk,
     );
     if (result.ok) plan.artifacts.delete(input.id);
-    console.log(`[machine-cleaner] cleanitem id=${input.id} ok=${result.ok} bytes=${result.bytes}`);
+    console.log(
+      `[machine-cleaner] cleanitem id=${input.id} ok=${result.ok} bytes=${result.bytes} trashed=${result.trashed}`,
+    );
     return result;
   });
 

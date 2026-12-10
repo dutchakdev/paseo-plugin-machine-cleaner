@@ -11,11 +11,18 @@
   holds them is no longer pre-selected.
 - Worktrees confirmed as "review" are removed without `--force`, so Git refuses one that changed
   after the last check. `--force` is kept for worktrees confirmed as destructive.
+- Large files go to the Trash (`~/.Trash`, the freedesktop.org Trash, or the Recycle Bin) instead
+  of being deleted permanently. A file that cannot be trashed stays in place. Cleanup results list
+  trashed bytes separately, because the Trash still holds them.
+- Tools that report a cache path are asked from the user home. Before, project config in the
+  daemon's working directory could point a cache at a folder inside a repository.
 
 ### Tests
 
 - Integration tests for cleanup on real Git repositories: detached HEAD, ignored files, dirty,
   locked, excluded and late-changed worktrees, leftover folders, large files and caches.
+- Tests for the Trash move: freedesktop `.trashinfo` records, name collisions, and a failed move
+  that leaves the file in place.
 
 ## 1.0.0 - 2026-12-10
 

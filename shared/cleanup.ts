@@ -115,6 +115,8 @@ export const CleanItemResultSchema = z.object({
   id: z.string(),
   ok: z.boolean(),
   bytes: z.number(),
+  /** True when the item went to the Trash; its bytes are freed only once the Trash is emptied. */
+  trashed: z.boolean().default(false),
   message: z.string().nullable(),
 });
 export type CleanItemResult = z.infer<typeof CleanItemResultSchema>;

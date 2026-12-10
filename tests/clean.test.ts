@@ -18,6 +18,7 @@ import {
 const ENV_KEYS = [
   "PASEO_HOME",
   "HOME",
+  "XDG_DATA_HOME",
   "GIT_CONFIG_GLOBAL",
   "GIT_CONFIG_NOSYSTEM",
   "GIT_AUTHOR_NAME",
@@ -111,6 +112,11 @@ beforeEach(async () => {
   await mkdir(root, { recursive: true });
   await mkdir(repo);
   process.env.PASEO_HOME = home;
+  // Never let a test touch the real home: large files go to `$HOME`'s Trash.
+  const userHome = join(run, "home");
+  await mkdir(userHome);
+  process.env.HOME = userHome;
+  process.env.XDG_DATA_HOME = join(userHome, ".local", "share");
   git(repo, "init", "-q", "-b", "main");
   await writeFile(join(repo, ".gitignore"), ".env\nnode_modules/\n");
   await writeFile(join(repo, "README.md"), "demo\n");
@@ -253,7 +259,7 @@ describe("worktree cleanup", () => {
 });
 
 describe("large-file cleanup", () => {
-  it("deletes a file inside a configured root and refuses one outside", async () => {
+  it.skipIf(process.platform === "win32")("moves a file inside a configured root to the Trash and refuses one outside", async () => {
     const downloads = join(base, `downloads-${Date.now()}`);
     await mkdir(downloads);
     await writeFile(join(downloads, "movie.bin"), "x".repeat(64));
@@ -264,8 +270,14 @@ describe("large-file cleanup", () => {
     const scan = await collectLargeFiles([downloads], 1, Date.now());
     const inside = scan.artifacts.find((entry) => entry.path === join(downloads, "movie.bin"));
     expect(inside?.risk).toBe("destructive");
-    expect((await clean(inside!, "destructive", scanOptions)).ok).toBe(true);
+    const result = await clean(inside!, "destructive", scanOptions);
+    expect(result).toMatchObject({ ok: true, trashed: true });
     expect(existsSync(join(downloads, "movie.bin"))).toBe(false);
+    const trashed =
+      process.platform === "darwin"
+        ? join(process.env.HOME!, ".Trash", "movie.bin")
+        : join(process.env.XDG_DATA_HOME!, "Trash", "files", "movie.bin");
+    expect(existsSync(trashed)).toBe(true);
 
     const forged: Artifact = { ...inside!, id: `large-file:${outside}`, path: outside };
     expect((await clean(forged, "destructive", scanOptions)).ok).toBe(false);

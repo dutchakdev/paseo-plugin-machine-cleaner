@@ -1,7 +1,7 @@
 import { lstat, readdir, rm, rmdir, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import type { Artifact } from "../shared/cleanup";
+import type { Artifact, CleanItemResult } from "../shared/cleanup";
 import {
   expandHome,
   hasSymlinkBelow,
@@ -14,6 +14,7 @@ import {
   type CleanerPaseo,
   type ScanOptions,
 } from "./scan";
+import { moveToTrash } from "./trash";
 
 async function exists(path: string): Promise<boolean> {
   try {
@@ -27,6 +28,8 @@ async function exists(path: string): Promise<boolean> {
 interface RemovalOutcome {
   bytes: number;
   message: string | null;
+  /** True when the item went to the Trash: its space comes back only when the Trash is emptied. */
+  trashed?: boolean;
 }
 
 /** Removes a whole directory tree and verifies it is gone. */
@@ -192,11 +195,10 @@ async function removeLargeFile(item: Artifact, options: ScanOptions): Promise<Re
   }
   const info = await lstat(real);
   if (!info.isFile()) return { bytes: 0, message: "Not a regular file; nothing was deleted." };
-  await rm(real, { force: true });
-  if (await exists(real)) {
-    return { bytes: 0, message: "File still exists after removal" };
-  }
-  return { bytes: item.bytes, message: null };
+  // Large files are user data: they go to the Trash so a wrong pick can be put back.
+  const trashed = await moveToTrash(real);
+  if (!trashed.ok) return { bytes: 0, message: trashed.message ?? "Could not move the file to the Trash." };
+  return { bytes: item.bytes, message: null, trashed: true };
 }
 
 async function archiveWorkspace(item: Artifact, paseo: CleanerPaseo | null): Promise<RemovalOutcome> {
@@ -222,20 +224,21 @@ export async function cleanArtifact(
   root: string,
   home: string,
   expectedRisk: Artifact["risk"],
-): Promise<{ id: string; ok: boolean; bytes: number; message: string | null }> {
+): Promise<CleanItemResult> {
   if (cleaning) {
-    return { id: item.id, ok: false, bytes: 0, message: "Another cleanup is already running on this host." };
+    return { id: item.id, ok: false, bytes: 0, trashed: false, message: "Another cleanup is already running on this host." };
   }
   cleaning = true;
   try {
     if (isExcluded(item.path ?? item.meta.repo ?? null, options.excludedPaths)) {
-      return { id: item.id, ok: false, bytes: 0, message: "Path is excluded in Settings." };
+      return { id: item.id, ok: false, bytes: 0, trashed: false, message: "Path is excluded in Settings." };
     }
     if (expectedRisk !== item.risk) {
       return {
         id: item.id,
         ok: false,
         bytes: 0,
+        trashed: false,
         message: `State changed: risk was ${expectedRisk}, now ${item.risk}. Rescan and confirm again.`,
       };
     }
@@ -245,6 +248,7 @@ export async function cleanArtifact(
         id: item.id,
         ok: false,
         bytes: 0,
+        trashed: false,
         message: "This folder is a git worktree but its repository could not be read; refusing to delete it.",
       };
     }
@@ -257,17 +261,19 @@ export async function cleanArtifact(
           id: item.id,
           ok: false,
           bytes: 0,
+          trashed: false,
           message: "Git status could not be read; check this worktree manually before deleting.",
         };
       }
       if (fresh.locked) {
-        return { id: item.id, ok: false, bytes: 0, message: "Worktree is locked; unlock it first." };
+        return { id: item.id, ok: false, bytes: 0, trashed: false, message: "Worktree is locked; unlock it first." };
       }
       if (freshRisk !== expectedRisk) {
         return {
           id: item.id,
           ok: false,
           bytes: 0,
+          trashed: false,
           message: `State changed: risk was ${expectedRisk}, now ${freshRisk}. Rescan and confirm again.`,
         };
       }
@@ -307,12 +313,19 @@ export async function cleanArtifact(
         break;
     }
     const ok = outcome.message === null;
-    return { id: item.id, ok, bytes: ok ? outcome.bytes : 0, message: outcome.message };
+    return {
+      id: item.id,
+      ok,
+      bytes: ok ? outcome.bytes : 0,
+      trashed: ok && outcome.trashed === true,
+      message: outcome.message,
+    };
   } catch (error) {
     return {
       id: item.id,
       ok: false,
       bytes: 0,
+      trashed: false,
       message: error instanceof Error ? error.message : String(error),
     };
   } finally {

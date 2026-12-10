@@ -837,6 +837,21 @@ async function collectOrphanWorktrees(
   return [...leftovers, ...artifacts];
 }
 
+/** Folders whose children are usually mount points of removable or network volumes. */
+const MOUNT_PARENTS = /^(\/Volumes|\/mnt|\/media|\/media\/[^/]+|\/run\/media\/[^/]+)$/;
+
+/**
+ * Why a missing workspace folder may still exist elsewhere, or null when it looks deleted. A folder
+ * whose parent is gone too, or that sits at a volume mount point, is more likely on a drive that is
+ * not mounted right now than deleted.
+ */
+export async function missingVolumeReason(directory: string): Promise<string | null> {
+  const parent = dirname(directory);
+  if (parent !== directory && !(await exists(parent))) return "parent folder is missing too";
+  if (MOUNT_PARENTS.test(parent.replace(/\\/g, "/"))) return "sits where a drive is mounted";
+  return null;
+}
+
 async function collectBrokenWorkspaces(paseo: CleanerPaseo | null): Promise<Artifact[]> {
   if (!paseo) return [];
   let entries: WorkspaceLike[] = [];
@@ -850,12 +865,12 @@ async function collectBrokenWorkspaces(paseo: CleanerPaseo | null): Promise<Arti
     const directory = workspaceDirectory(workspace);
     if (!directory) return null;
     if (await exists(directory)) return null;
-    return { workspace, directory };
+    return { workspace, directory, unmounted: await missingVolumeReason(directory) };
   });
   const artifacts: Artifact[] = [];
   for (const hit of checks) {
     if (!hit) continue;
-    const { workspace, directory } = hit;
+    const { workspace, directory, unmounted } = hit;
     const activeMs = firstTimestamp(workspace.activityAt, workspace.lastUserMessageAt, workspace.createdAt);
     const createdMs = firstTimestamp(workspace.createdAt);
     const facts: ArtifactFact[] = [];
@@ -863,18 +878,22 @@ async function collectBrokenWorkspaces(paseo: CleanerPaseo | null): Promise<Arti
     if (createdMs !== null) facts.push(fact("Created", formatWhen(createdMs, Date.now()), "muted"));
     if (workspace.projectDisplayName) facts.push(fact("Project", workspace.projectDisplayName, "muted"));
     if (workspace.workspaceKind) facts.push(fact("Kind", workspace.workspaceKind, "muted"));
+    if (unmounted) facts.push(fact("Drive", `${unmounted}; it may be unmounted`, "warning"));
     artifacts.push({
       id: `workspace:${workspace.id}`,
       kind: "workspace",
       title: workspace.title?.trim() || workspace.name?.trim() || workspace.id,
-      detail: `${directory} is gone · archive clears the sidebar entry`,
+      detail: unmounted
+        ? `${directory} is not reachable · ${unmounted}; mount the drive if the project lives there`
+        : `${directory} is gone · archive clears the sidebar entry`,
       path: directory,
       bytes: 0,
       bytesKnown: true,
       updatedAt: isoFrom(activeMs),
       facts,
-      risk: "safe",
-      selected: true,
+      // A project on an unplugged drive is not broken: leave the choice to the user.
+      risk: unmounted ? "review" : "safe",
+      selected: unmounted === null,
       meta: { workspaceId: workspace.id },
     });
   }
@@ -889,21 +908,25 @@ interface BranchRow {
 async function collectReposFromWorktrees(
   root: string,
   extraRepos: readonly string[],
+  budget: ScanBudget,
 ): Promise<string[]> {
   const repos = new Set<string>();
   for (const repo of extraRepos) {
     if (repo) repos.add(await realpathOr(repo));
   }
-  for (const owner of await subdirectories(root)) {
-    for (const slug of await subdirectories(owner)) {
-      const commonDir = await run("git", ["-C", slug, "rev-parse", "--path-format=absolute", "--git-common-dir"], {
-        timeoutMs: 3_000,
-      });
-      if (commonDir.ok && commonDir.stdout.trim()) {
-        repos.add(await realpathOr(dirname(commonDir.stdout.trim())));
-      }
+  const slugs: string[] = [];
+  for (const owner of await subdirectories(root)) slugs.push(...(await subdirectories(owner)));
+  const commonDirs = await mapLimit(slugs, MAX_CONCURRENCY, async (slug) => {
+    if (Date.now() > budget.deadline) {
+      budget.timedOut = true;
+      return null;
     }
-  }
+    const commonDir = await run("git", ["-C", slug, "rev-parse", "--path-format=absolute", "--git-common-dir"], {
+      timeoutMs: 3_000,
+    });
+    return commonDir.ok && commonDir.stdout.trim() ? realpathOr(dirname(commonDir.stdout.trim())) : null;
+  });
+  for (const repo of commonDirs) if (repo) repos.add(repo);
   return [...repos];
 }
 
@@ -1072,6 +1095,11 @@ interface CacheDefinition {
   hint: string;
   /** Caches that can hold local installs are review-only. */
   risk?: "safe" | "review";
+  /**
+   * The tool hard-links or clones files from this cache into `node_modules`. Blocks a project still
+   * uses stay allocated after the cache is emptied, so the freed space can be far below the size.
+   */
+  sharedWithProjects?: boolean;
   /** Command that prints the cache path; tried before the fallbacks. */
   command?: { bin: string; args: string[]; child?: string };
   candidates: string[];
@@ -1101,6 +1129,7 @@ const CACHE_DEFINITIONS: readonly CacheDefinition[] = [
     label: "pnpm store",
     tool: "pnpm",
     hint: "rebuilt on the next pnpm install",
+    sharedWithProjects: true,
     command: { bin: "pnpm", args: ["store", "path"] },
     candidates: [
       homePath(".local", "share", "pnpm", "store"),
@@ -1114,6 +1143,7 @@ const CACHE_DEFINITIONS: readonly CacheDefinition[] = [
     label: "Bun install cache",
     tool: "bun",
     hint: "re-downloaded on the next bun install",
+    sharedWithProjects: true,
     candidates: [homePath(".bun", "install", "cache")],
   },
   {
@@ -1500,6 +1530,9 @@ export async function collectCaches(now: number, warnings: string[]): Promise<Ar
     if (entry.definition.risk === "review") {
       facts.push(fact("Caution", "may hold local artifacts", "warning"));
     }
+    if (entry.definition.sharedWithProjects) {
+      facts.push(fact("Shared", "linked into node_modules; frees less than its size", "warning"));
+    }
     artifacts.push({
       id: `cache:${entry.path}`,
       kind: "cache",
@@ -1513,7 +1546,10 @@ export async function collectCaches(now: number, warnings: string[]): Promise<Ar
       risk: entry.definition.risk ?? "safe",
       // Deep scans measure caches but leave the choice to the user.
       selected: false,
-      meta: { cacheId: entry.definition.id },
+      meta: {
+        cacheId: entry.definition.id,
+        ...(entry.definition.sharedWithProjects ? { sharedWithProjects: "1" } : {}),
+      },
     });
   }
   const covered = artifacts
@@ -1949,7 +1985,7 @@ export async function performScan(
       : Promise.resolve([] as Artifact[]),
     collectBrokenWorkspaces(paseo),
     collectJunk(home, now, options.logAgeMs, options.backupAgeMs),
-    collectReposFromWorktrees(rootExists ? root : join(home, "worktrees"), extraRepos),
+    collectReposFromWorktrees(rootExists ? root : join(home, "worktrees"), extraRepos, branchBudget),
     options.scanPluginLeftovers ? collectDetachedPlugins(home, config) : Promise.resolve([] as Artifact[]),
   ]);
 

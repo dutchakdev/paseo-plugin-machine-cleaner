@@ -125,6 +125,23 @@ function newToken(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 }
 
+/**
+ * Carries the user's picks across a scan update. Items that were already listed keep the state the
+ * user gave them; items that just arrived start with their default.
+ */
+export function mergeSelection(
+  selected: ReadonlySet<string>,
+  before: ScanResult | null,
+  after: ScanResult,
+): Set<string> {
+  const known = new Set(before ? itemsOf(before).map((item) => item.id) : []);
+  const next = new Set<string>();
+  for (const item of itemsOf(after)) {
+    if (known.has(item.id) ? selected.has(item.id) : item.selected) next.add(item.id);
+  }
+  return next;
+}
+
 export function defaultSelection(scan: ScanResult): Set<string> {
   const selected = new Set<string>();
   for (const group of scan.groups) {
@@ -227,16 +244,18 @@ export function dismissError() {
 
 async function runDeep(token: string, base: ScanResult) {
   let state: ScanResult = { ...base, mode: "deep" };
-  set({ scan: state, selected: defaultSelection(state), phase: "caches" });
+  set({ scan: state, phase: "caches" });
 
+  // The user can pick items while the deep parts run; each update keeps those picks.
   const publish = (groups: Array<CleanupGroup | null>, warnings: string[], extra: Partial<ScanResult>) => {
     if (token !== currentToken) return;
+    const before = state;
     state = mergeGroups(state, groups, {
       ...extra,
       warnings: [...state.warnings, ...warnings],
       partial: state.partial || (extra.partial ?? false),
     });
-    set({ scan: state, selected: defaultSelection(state) });
+    set({ scan: state, selected: mergeSelection(snapshot.selected, before, state) });
   };
 
   const cachesPromise = rpc!
@@ -310,7 +329,7 @@ async function runDeep(token: string, base: ScanResult) {
 
   set({
     scan: state,
-    selected: defaultSelection(state),
+    selected: mergeSelection(snapshot.selected, snapshot.scan, state),
     busy: null,
     phase: null,
     progress: null,

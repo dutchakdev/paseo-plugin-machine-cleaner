@@ -45,7 +45,7 @@ The **info** button opens full details and the exact path.
 | -------------------------- | ---------------------------------------------------------------------------------------------- | --------- |
 | Orphaned worktrees         | Folders under the worktrees root that no active workspace or agent references                   | Selected when clean, merged, unlocked |
 | Detached plugin leftovers  | Managed plugin copies, `plugin-data` and `plugin-settings` for plugins Paseo no longer loads    | Off       |
-| Broken workspaces          | Workspaces whose directory no longer exists; archiving clears the sidebar entry                 | Selected  |
+| Broken workspaces          | Workspaces whose directory no longer exists; archiving clears the sidebar entry                 | Selected, unless the drive may be unmounted |
 | Leftover branches          | Local branches whose upstream was deleted and that are already merged into the baseline         | Off       |
 | Logs & leftovers           | Rotated daemon logs, old config backups, abandoned `.staging`; the newest backup is kept        | Selected  |
 | Developer caches           | npm, pnpm, Bun, Yarn, pip, uv, Poetry, Cargo, Go, Gradle, Xcode DerivedData, CocoaPods, SwiftPM, Homebrew, Playwright, Puppeteer, node-gyp, Electron, Deno, Maven, NuGet | Off |
@@ -94,7 +94,17 @@ space as junk.
 
 Cleanup re-scans before touching anything and only accepts IDs the fresh scan produced. The client
 also sends the risk it showed at confirmation; if an item's risk changed, the item is skipped with a
-reason. Only one cleanup runs per host at a time.
+reason. Cleanups on one host run one item at a time: a second client waits its turn instead of
+failing, and an item another client already removed is reported as done with nothing freed.
+
+Picks you make while a deep scan is still running are kept; only newly found items start with their
+default. A broken workspace whose parent folder is missing too, or that sits at a mount point
+(`/Volumes/…`, `/media/…`, `/mnt/…`, a missing drive letter), is shown for review and not pre-selected:
+the project may live on a drive that is unplugged right now.
+
+The pnpm and Bun caches share files with projects' `node_modules` through hard links or clones, so
+clearing them frees only what no project still uses. Their rows say so, and the confirmation shows
+"up to" the selected size.
 
 Removal guards:
 

@@ -56,7 +56,8 @@ no disk space.
   Ignored files that are not build output, such as `.env`, are listed, and the worktree is not
   pre-selected.
 - Branches are deleted with `git branch -d`, so Git refuses an unmerged branch.
-- Broken workspaces are archived through the Paseo SDK; no files are touched.
+- Broken workspaces are archived through the Paseo SDK; no files are touched. A workspace whose
+  folder may sit on an unmounted drive is shown for review and not pre-selected.
 - Caches must sit below the user home and must not be reached through a symbolic link. Cache
   contents are removed while the directory itself is kept.
 - Large files must sit inside a configured root and are never selected automatically. They go to
@@ -65,7 +66,7 @@ no disk space.
 - Cache paths reported by tools are resolved from the user home, so project config cannot redirect
   a cache cleanup into a repository.
 - Excluded paths from settings protect their own folder and every parent folder.
-- Only one cleanup runs on a host at a time.
+- Cleanups on a host run one item at a time; a second client waits instead of failing.
 
 ## Settings
 
@@ -85,7 +86,8 @@ tested; Windows support is implemented with `%LOCALAPPDATA%`, `%APPDATA%` and `%
 and a Node folder-size walker instead of `du`, but has not yet been verified on a real Windows host.
 
 Sizes are estimates of what a deletion may release. Hard links are counted once; APFS clones and
-shared Docker layers may report more than a deletion frees. A cache that is in use by a running
+shared Docker layers may report more than a deletion frees. The pnpm and Bun caches are linked into
+projects' `node_modules`, so clearing them can free far less than their size. A cache that is in use by a running
 install or build can be only partially measured. Folder sizes that cannot be measured in time are
 shown as `—` instead of a number.
 

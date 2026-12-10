@@ -210,14 +210,37 @@ async function archiveWorkspace(item: Artifact, paseo: CleanerPaseo | null): Pro
   return { bytes: 0, message: null };
 }
 
-let cleaning = false;
+/** Kinds whose `path` is the thing removed. A workspace's path is already missing by design. */
+const ON_DISK_KINDS: ReadonlySet<Artifact["kind"]> = new Set([
+  "worktree",
+  "directory",
+  "log",
+  "backup",
+  "staging",
+  "plugin",
+  "plugin-data",
+  "cache",
+  "large-file",
+]);
+
+async function existsNoFollow(path: string): Promise<boolean> {
+  try {
+    await lstat(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Serializes removals on this host. A second client waits its turn instead of failing. */
+let queue: Promise<unknown> = Promise.resolve();
 
 /**
  * Cleans one item from the plan. The plan is short-lived; before acting, the Git state is read
  * again so a worktree that became dirty, locked or unreadable is skipped even if the plan said it
- * was clean. `expectedRisk` is what the client confirmed.
+ * was clean. `expectedRisk` is what the client confirmed. Calls run one at a time, in order.
  */
-export async function cleanArtifact(
+export function cleanArtifact(
   item: Artifact,
   paseo: CleanerPaseo | null,
   options: ScanOptions,
@@ -225,11 +248,27 @@ export async function cleanArtifact(
   home: string,
   expectedRisk: Artifact["risk"],
 ): Promise<CleanItemResult> {
-  if (cleaning) {
-    return { id: item.id, ok: false, bytes: 0, trashed: false, message: "Another cleanup is already running on this host." };
-  }
-  cleaning = true;
+  const next = queue.then(() => cleanArtifactNow(item, paseo, options, root, home, expectedRisk));
+  queue = next.catch(() => undefined);
+  return next;
+}
+
+async function cleanArtifactNow(
+  item: Artifact,
+  paseo: CleanerPaseo | null,
+  options: ScanOptions,
+  root: string,
+  home: string,
+  expectedRisk: Artifact["risk"],
+): Promise<CleanItemResult> {
   try {
+    if (ON_DISK_KINDS.has(item.kind) && item.path && !(await existsNoFollow(item.path))) {
+      // Another client or the user removed it after the scan: nothing to do, and nothing freed.
+      if (item.kind === "worktree" && item.meta.repo) {
+        await run("git", ["-C", item.meta.repo, "worktree", "prune"], { timeoutMs: 30_000 });
+      }
+      return { id: item.id, ok: true, bytes: 0, trashed: false, message: null };
+    }
     if (isExcluded(item.path ?? item.meta.repo ?? null, options.excludedPaths)) {
       return { id: item.id, ok: false, bytes: 0, trashed: false, message: "Path is excluded in Settings." };
     }
@@ -328,7 +367,5 @@ export async function cleanArtifact(
       trashed: false,
       message: error instanceof Error ? error.message : String(error),
     };
-  } finally {
-    cleaning = false;
   }
 }

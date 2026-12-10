@@ -17,12 +17,26 @@
 - Tools that report a cache path are asked from the user home. Before, project config in the
   daemon's working directory could point a cache at a folder inside a repository.
 
+### Fixed
+
+- Picks made during a deep scan are kept when caches, large files and sizes arrive. Before, each
+  update reset the selection to the defaults.
+- A broken workspace that may sit on an unmounted drive (its parent is missing too, or it is at a
+  mount point) is marked for review and not pre-selected.
+- A second cleanup on the same host waits for the first instead of failing every item. An item that
+  is already gone counts as done with nothing freed; a gone worktree is pruned from Git.
+- Project discovery for the branch scan runs in parallel within the scan's time budget.
+- The pnpm and Bun caches say that they share files with `node_modules`, and the confirmation
+  shows "up to" the selected size.
+
 ### Tests
 
 - Integration tests for cleanup on real Git repositories: detached HEAD, ignored files, dirty,
   locked, excluded and late-changed worktrees, leftover folders, large files and caches.
 - Tests for the Trash move: freedesktop `.trashinfo` records, name collisions, and a failed move
   that leaves the file in place.
+- Tests for keeping picks during a deep scan, the cleanup queue, already removed items and
+  unmounted drives.
 
 ## 1.0.0 - 2026-12-10
 

@@ -10,6 +10,7 @@ import {
   collectLargeFiles,
   DEFAULT_SCAN_OPTIONS,
   isRebuildableIgnored,
+  missingVolumeReason,
   performScan,
   type CleanerPaseo,
   type ScanOptions,
@@ -255,6 +256,44 @@ describe("worktree cleanup", () => {
     const outcome = await clean(item!);
     expect(outcome.ok).toBe(false);
     expect(existsSync(join(owner, "arrived-later.txt"))).toBe(true);
+  });
+});
+
+describe("cleanup queue", () => {
+  it("runs concurrent requests one after another instead of refusing the second", async () => {
+    const first = await addWorktree("-b", "queue-one");
+    const second = await addWorktree("-b", "queue-two");
+    const [one, two] = await Promise.all([scanFor(first), scanFor(second)]);
+    const results = await Promise.all([clean(one), clean(two)]);
+    expect(results.map((entry) => entry.ok)).toEqual([true, true]);
+    expect(existsSync(first) || existsSync(second)).toBe(false);
+  });
+
+  it("reports an item that is already gone as done, with nothing freed", async () => {
+    const path = await addWorktree("-b", "gone");
+    const item = await scanFor(path);
+    git(repo, "worktree", "remove", path);
+
+    const result = await clean(item);
+    expect(result).toMatchObject({ ok: true, bytes: 0, message: null });
+    expect(git(repo, "worktree", "list", "--porcelain")).not.toContain(path);
+  });
+});
+
+describe("missingVolumeReason", () => {
+  it("treats a folder with a living parent as deleted", async () => {
+    expect(await missingVolumeReason(join(base, "deleted-project"))).toBeNull();
+  });
+
+  it("flags a folder whose parent is gone too", async () => {
+    expect(await missingVolumeReason(join(base, "no-such-drive", "project"))).toContain("parent");
+  });
+
+  it.skipIf(process.platform === "win32")("flags a folder at a mount point", async () => {
+    const mountParent = process.platform === "darwin" ? "/Volumes" : "/mnt";
+    const expected = existsSync(mountParent) ? "mounted" : "parent";
+    expect(await missingVolumeReason(join(mountParent, "no-such-drive"))).toContain(expected);
+    expect(await missingVolumeReason("/run/media/demo/USB")).not.toBeNull();
   });
 });
 

@@ -1258,8 +1258,15 @@ export function CleanerScreen({ theme, layout, host }: PluginScreenProps) {
         <Modal.Content>
           <Text style={{ color: colors.foreground, fontSize: 14, lineHeight: 20 }}>
             Remove {selectedItems.length} item{selectedItems.length === 1 ? "" : "s"} and free{" "}
+            {selectedItems.some((item) => item.meta.sharedWithProjects === "1") ? "up to " : ""}
             {formatBytes(selectedBytes)}?
           </Text>
+          {selectedItems.some((item) => item.meta.sharedWithProjects === "1") ? (
+            <Text style={{ color: colors.foregroundMuted, fontSize: 12.5, lineHeight: 18 }}>
+              The pnpm and Bun caches share files with projects&apos; node_modules. Space those projects still
+              use is not freed, so the real gain can be much smaller.
+            </Text>
+          ) : null}
           {destructiveItems.length > 0 ? (
             <Text style={{ color: colors.statusDanger, fontSize: 13, lineHeight: 19 }}>
               {destructiveItems.length} selected item{destructiveItems.length === 1 ? " can" : "s can"} lose

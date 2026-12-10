@@ -5,11 +5,11 @@ public source you choose.
 
 **Title:** Machine Cleaner
 
-**Source:** `<https://github.com/OWNER/paseo-machine-cleaner>` or `npm:@OWNER/paseo-plugin-machine-cleaner@VERSION`
+**Source:** `https://github.com/dutchakdev/paseo-plugin-machine-cleaner` (Git, commit `<release commit>`)
 
 **Short description:** Finds and removes the Paseo artifacts that quietly fill the disk: orphaned worktrees, broken workspaces, detached plugin copies, developer caches, leftover branches and large files.
 
-**Categories:** Developer tools · Storage · System utilities
+**Categories:** `daemon-management`, `git`
 
 **Overview:** `OVERVIEW.md` is included in the package and is written in the registry's required order:
 what it does, how it works, setup and supported systems, then settings, data access and limits.
@@ -22,16 +22,41 @@ what it does, how it works, setup and supported systems, then settings, data acc
 
 **Icon:** `assets/icon.png`, 512×512 PNG.
 
+## Registry record
+
+The prepared record pins the Git commit (no npm release is required for a Git listing):
+
+```json
+{
+  "id": "dutchakdev/machine-cleaner",
+  "artifact": {
+    "kind": "git",
+    "remote": "https://github.com/dutchakdev/paseo-plugin-machine-cleaner.git",
+    "commit": "<release commit>"
+  },
+  "repository": {
+    "url": "https://github.com/dutchakdev/paseo-plugin-machine-cleaner",
+    "commit": "<release commit>"
+  },
+  "categories": ["daemon-management", "git"],
+  "submittedAt": "2026-12-10T16:35:00Z",
+  "submittedBy": "dutchakdev"
+}
+```
+
+The local registry branch `add-machine-cleaner` in a fork of `getpaseo/plugins` contains this record.
+
 ## Before submitting
 
-- Publish a public Git repository or an npm package. For npm, remove `"private": true` from
-  `package.json`, set `repository.type` and `repository.url`, then publish the checked version.
-- Confirm the package contains `paseo-plugin.json`, both runtime entries, every local module,
-  `OVERVIEW.md`, `assets/`, and the manifest `media` paths.
-- Install that exact version on a test daemon and confirm `paseo plugin ls` shows `running` with no
+- Create the public GitHub repository `dutchakdev/paseo-plugin-machine-cleaner` and push commit
+  `<release commit>`. A Git listing does not require an npm release.
+- Confirm the packaged contents: `paseo-plugin.json`, both runtime entries, every local module,
+  `OVERVIEW.md`, `LICENSE`, `assets/`, and the manifest `media` paths. `npm run check` and
+  `node scripts/release.mjs check` cover this locally.
+- Install that exact commit on a test daemon and confirm `paseo plugin ls` shows `running` with no
   error.
 - Use the submission form so the issue receives the intake label. Registry IDs and local
-  directories are not valid sources.
+  directories are not valid sources. The prepared record can also be opened as a pull request.
 
 ## Notes for the reviewer
 

@@ -1,0 +1,46 @@
+{
+  "name": "paseo-plugin-machine-cleaner",
+  "version": "1.0.0",
+  "type": "module",
+  "files": [
+    "paseo-plugin.json",
+    "index.client.tsx",
+    "index.server.ts",
+    "client/",
+    "server/",
+    "shared/",
+    "README.md",
+    "assets/",
+    "OVERVIEW.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "npm run typecheck && npm test",
+    "release": "node scripts/release.mjs"
+  },
+  "devDependencies": {
+    "@getpaseo/client": "^0.20.0",
+    "@getpaseo/plugin": "^0.20.0",
+    "@getpaseo/protocol": "^0.20.0",
+    "@types/node": "^22.20.0",
+    "@types/react": "~19.2.0",
+    "react": "19.1.0",
+    "react-native": "0.81.5",
+    "semver": "^7.8.6",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2",
+    "zod": "^4.4.3"
+  },
+  "description": "Finds and removes the Paseo artifacts that quietly fill the disk: orphaned worktrees, broken workspaces, detached plugin copies, developer caches, leftover branches and large files.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dutchakdev/paseo-plugin-machine-cleaner.git"
+  }
+}

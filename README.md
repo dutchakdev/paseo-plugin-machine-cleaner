@@ -1,0 +1,152 @@
+![Machine Cleaner](assets/banner.png)
+
+# Machine Cleaner
+
+A [Paseo](https://paseo.sh) plugin that finds what fills the disk on the machine its daemon runs on,
+shows enough context to make a decision, and removes only what you approve.
+
+Paseo keeps itself tidy most of the time. The gaps appear after crashes, interrupted updates,
+abandoned agents and deleted projects: worktree folders nothing references, workspaces whose
+directory is gone, a managed plugin copy that is no longer loaded, branches whose upstream vanished,
+old daemon logs. A machine also collects developer caches and a few very large files that no single
+tool reports.
+
+## Two scans, three views
+
+- Opening the screen starts a **quick scan**, then automatically continues with the **deep parts**:
+  developer caches, app caches, large files, and sizes. Each part is published as soon as it
+  finishes, so one slow cache cannot block the rest.
+- **Quick scan** alone reads only Paseo state and skips directory sizes.
+- **Deep scan** adds caches and large files under configured roots, then measures folder sizes in
+  batches. A size that cannot be measured in time stays shown as `—`.
+- **Cleaning** runs one item per RPC and shows progress, so many worktrees or a slow disk cannot
+  exceed a single request's timeout.
+
+Scans keep running when the screen closes. Reopening the plugin restores the last scan and its
+selection; only **Quick scan** or **Deep scan** replace it. The daemon keeps the cleanup plan for 12
+hours, so you can come back and clean without rescanning. A full Paseo restart starts a fresh
+session.
+
+The screen has three tabs:
+
+| Tab            | Content                                                                                              |
+| -------------- | ---------------------------------------------------------------------------------------------------- |
+| **Overview**   | Category cards with size and item count, a safe/review/destructive breakdown, and scan notes          |
+| **Findings**   | Filters by category, risk and text; group cards with checkboxes; details for every item; clean action |
+| **Operations** | Last scan scope and duration, warnings, and the result of the last cleanup                            |
+
+Every row carries the facts needed to decide: size, last change, last commit subject, branch,
+baseline branch, uncommitted file counts, unmerged commit count, lock state, and cache rebuild cost.
+The **info** button opens full details and the exact path.
+
+## What it finds
+
+| Category                   | What it is                                                                                     | Default   |
+| -------------------------- | ---------------------------------------------------------------------------------------------- | --------- |
+| Orphaned worktrees         | Folders under the worktrees root that no active workspace or agent references                   | Selected when clean, merged, unlocked |
+| Detached plugin leftovers  | Managed plugin copies, `plugin-data` and `plugin-settings` for plugins Paseo no longer loads    | Off       |
+| Broken workspaces          | Workspaces whose directory no longer exists; archiving clears the sidebar entry                 | Selected  |
+| Leftover branches          | Local branches whose upstream was deleted and that are already merged into the baseline         | Off       |
+| Logs & leftovers           | Rotated daemon logs, old config backups, abandoned `.staging`; the newest backup is kept        | Selected  |
+| Developer caches           | npm, pnpm, Bun, Yarn, pip, uv, Poetry, Cargo, Go, Gradle, Xcode DerivedData, CocoaPods, SwiftPM, Homebrew, Playwright, Puppeteer, node-gyp, Electron, Deno, Maven, NuGet | Off |
+| App caches                 | Dynamically discovered app caches in `~/Library/Caches`, sandbox containers and `~/.cache`, plus Windows temp | Off |
+| Large files                | Individual files above the threshold under the configured roots (default `~/Downloads, ~/Desktop`) | Off       |
+
+A worktree is never pre-selected when it has uncommitted files, commits outside the baseline, a git
+lock, or a Git status that could not be read. Large files are always user data and start unselected.
+
+## How it decides
+
+```mermaid
+flowchart TD
+  A[Scan] --> B[List active workspaces and agents]
+  B --> C{Both lists complete?}
+  C -- no --> D[Skip orphan worktrees and warn]
+  C -- yes --> E[Collect every referenced directory]
+  E --> F[Walk the worktrees root]
+  F --> G{Referenced?}
+  G -- yes --> H[Leave alone]
+  G -- no --> I[Measure size and inspect Git state]
+  I --> J[Offer with facts and risk]
+  A --> K[Compare config.json plugins with plugins/]
+  K --> L[Offer detached copies]
+  A --> M[Inspect project branches]
+  M --> N[Offer merged branches with a gone upstream]
+  A --> O[Deep scan: measure caches]
+  O --> P[Deep scan: rank large files]
+```
+
+The scan reads the machine, not the Paseo database. Nothing leaves the host. App-cache discovery is
+modelled on [PureMac](https://github.com/momenbasel/PureMac): enumerate the platform cache root
+instead of hardcoding app names, keep unknown app caches review-only, and never treat purgeable disk
+space as junk.
+
+Cleanup re-scans before touching anything and only accepts IDs the fresh scan produced. The client
+also sends the risk it showed at confirmation; if an item's risk changed, the item is skipped with a
+reason. Only one cleanup runs per host at a time.
+
+Removal guards:
+
+- worktrees and leftover folders must sit inside the configured worktrees root or `PASEO_HOME`;
+- logs, backups and plugin copies must sit inside `PASEO_HOME`;
+- caches must sit at least two levels below the user home and must not sit behind a symbolic link;
+  their contents are emptied and the directory itself is kept;
+- excluded paths from Settings protect their own folders and every parent folder from recursive
+  deletion;
+- large files must sit inside the configured large-file roots;
+- worktrees go through `git worktree remove --force`; a refusal, a lock, or an unreadable Git status
+  stops the item — the plugin never falls back to `rm` for a git worktree;
+- branches go through `git branch -d`, so git refuses anything not merged;
+- broken workspaces are archived through the Paseo SDK, which touches no files.
+
+## Screenshots
+
+![Overview](assets/screenshot-overview.png)
+
+![Developer caches](assets/screenshot-caches.png)
+
+![Worktree details](assets/screenshot-worktrees.png)
+
+## Open it
+
+- Sidebar links (above the project list): **Machine Cleaner** (eraser icon).
+- Command Center (`Cmd/Ctrl+K`): **Machine Cleaner**.
+- Settings → Plugins → **Machine Cleaner** for thresholds and scan roots.
+
+## Settings
+
+Settings apply to the host being cleaned, so every client connected to that daemon sees the same
+values.
+
+| Setting                     | Default       | Meaning                                                              |
+| --------------------------- | ------------- | -------------------------------------------------------------------- |
+| Log retention               | 3 days        | Rotated daemon logs older than this are offered                      |
+| Backup retention            | 7 days        | `config.json.bak*` copies older than this are offered, except newest |
+| Worktree grace period       | 15 min        | Worktree folders modified more recently are never offered            |
+| Scan plugin leftovers       | On            | Compare `plugins/` with the registered list and find orphaned data   |
+| Measure developer caches    | On            | Deep scans size package-manager and build caches                     |
+| Large-file threshold        | 500 MB        | Deep scans list files at least this large                            |
+| Large-file scan roots       | `~/Downloads, ~/Desktop` | Comma/newline separated; `~` is expanded                  |
+| Excluded paths              | empty         | No scan or cleanup may touch these paths or their parents            |
+
+## Requirements
+
+No accounts, tokens or network access. Requires Paseo 0.20 or newer. The plugin runs on macOS,
+Linux and Windows. macOS has been tested here; Windows support is implemented with `%LOCALAPPDATA%`,
+`%APPDATA%`, `%USERPROFILE%` paths and a Node size walker instead of `du`, but is not yet verified on
+a real Windows host. The plugin scans the host whose daemon runs it; with several hosts, use the
+host picker in the screen header.
+
+## Development
+
+```bash
+npm install
+npm run typecheck
+paseo plugin install /absolute/path/to/clean-my-paseo
+paseo plugin ls
+paseo plugin reload machine-cleaner   # after source edits
+paseo plugin logs machine-cleaner     # when something fails
+```
+
+`paseo-plugin.json` declares `>=0.20.0`; raise it if a newer SDK API is used. The plugin has no
+build step: Paseo compiles the two entries itself.

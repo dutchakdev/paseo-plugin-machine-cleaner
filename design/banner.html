@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  :root{
+    --bg:#0b0f14; --surface:#1b1f25; --surface2:#232831; --border:#30363f;
+    --fg:#f2f5f8; --muted:#98a2ad; --teal:#8de3d0; --green:#7ac77a; --orange:#d9a45e; --red:#e07a7a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;width:1600px;height:900px;overflow:hidden;background:var(--bg);color:var(--fg);
+    font-family:"Noto Sans","Adwaita Sans",sans-serif;-webkit-font-smoothing:antialiased}
+  body{position:relative}
+  .grid{position:absolute;inset:0;background-image:
+    linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+    background-size:52px 52px;mask-image:linear-gradient(90deg,#000 0%,transparent 72%)}
+  .glow{position:absolute;width:900px;height:900px;right:-220px;top:-260px;border-radius:50%;
+    background:radial-gradient(circle,rgba(141,227,208,.20),rgba(141,227,208,.05) 45%,transparent 70%)}
+  .glow2{position:absolute;width:520px;height:520px;left:-180px;bottom:-260px;border-radius:50%;
+    background:radial-gradient(circle,rgba(122,199,122,.12),transparent 70%)}
+  .wrap{position:absolute;inset:0;padding:78px 88px;display:flex;gap:64px}
+  .left{width:780px;display:flex;flex-direction:column;justify-content:center;position:relative;z-index:2}
+  .brand{display:flex;align-items:center;gap:18px}
+  .icon{width:96px;height:96px;border-radius:24px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.22em;color:var(--teal);text-transform:uppercase}
+  h1{font-size:82px;line-height:1.02;letter-spacing:-.045em;margin:26px 0 18px;font-weight:700}
+  .tag{font-size:30px;line-height:1.25;color:#c7d0d9;max-width:720px;letter-spacing:-.015em}
+  .list{display:flex;gap:10px;margin-top:30px;flex-wrap:wrap}
+  .pill{border:1px solid var(--border);background:rgba(27,31,37,.78);border-radius:999px;padding:9px 15px;
+    font-size:13.5px;font-weight:600;color:#dbe3ea;display:flex;align-items:center;gap:8px}
+  .dot{width:7px;height:7px;border-radius:50%}
+  .hosts{display:flex;align-items:center;gap:12px;margin-top:46px;color:var(--muted);font-size:13px}
+  .hosts b{color:#dfe6ec;font-weight:600}
+  .sep{width:1px;height:14px;background:#343b44}
+  .right{flex:1;position:relative;z-index:2;display:flex;align-items:center;justify-content:center}
+  .card{width:560px;background:linear-gradient(180deg,#1d232b,#171b21);border:1px solid #343b44;border-radius:22px;
+    padding:24px;box-shadow:0 50px 120px rgba(0,0,0,.55);transform:rotate(-1.2deg)}
+  .cardTop{display:flex;justify-content:space-between;align-items:flex-start}
+  .hostLabel{font-size:10px;letter-spacing:.16em;font-weight:700;color:var(--muted)}
+  .cardTitle{font-size:22px;font-weight:700;margin-top:3px}
+  .scan{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .btn{border:1px solid #3b434d;background:#222831;border-radius:9px;padding:10px 13px;font-size:12px;font-weight:600;color:#e6edf3}
+  .selLabel{font-size:9.5px;letter-spacing:.16em;font-weight:700;color:var(--muted);margin-top:22px}
+  .selVal{font-size:46px;font-weight:700;letter-spacing:-.04em;margin-top:2px;font-variant-numeric:tabular-nums}
+  .selSub{font-size:11.5px;color:var(--muted);margin-top:1px}
+  .bar{height:6px;border-radius:4px;background:#2b323b;margin-top:14px;overflow:hidden}
+  .bar i{display:block;height:100%;width:56%;background:var(--teal);border-radius:4px}
+  .rows{margin-top:18px;display:flex;flex-direction:column;gap:10px}
+  .row{display:flex;align-items:center;gap:12px;background:#1b2027;border:1px solid #2c333c;border-radius:12px;padding:12px 14px}
+  .rowIcon{width:30px;height:30px;border-radius:8px;background:#242b34;display:flex;align-items:center;justify-content:center;color:var(--teal)}
+  .rowBody{flex:1;min-width:0}
+  .rowTitle{font-size:12.5px;font-weight:600}
+  .rowMeta{font-size:10.5px;color:var(--muted);margin-top:1px}
+  .rowVal{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+  .foot{position:absolute;left:88px;bottom:48px;display:flex;align-items:center;gap:10px;color:#6f7a85;font-size:12px;z-index:2}
+  .foot b{color:#9aa5b0;font-weight:600}
+  svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  /* GitHub social preview: 2:1 */
+  body.social{width:1280px;height:640px}
+  body.social .wrap{padding:48px 64px;gap:38px}
+  body.social .left{width:610px}
+  body.social .icon{width:74px;height:74px;border-radius:18px}
+  body.social .eyebrow{font-size:11px}
+  body.social h1{font-size:64px;margin:16px 0 12px}
+  body.social .tag{font-size:23px;max-width:600px}
+  body.social .list{margin-top:20px;gap:8px}
+  body.social .pill{font-size:11.5px;padding:7px 11px}
+  body.social .hosts{margin-top:26px;font-size:11.5px}
+  body.social .right{justify-content:flex-end}
+  body.social .card{width:450px;padding:18px;border-radius:18px}
+  body.social .cardTitle{font-size:18px}
+  body.social .selVal{font-size:34px}
+  body.social .selLabel{font-size:8.5px;margin-top:16px}
+  body.social .selSub{font-size:10px}
+  body.social .rows{gap:7px;margin-top:13px}
+  body.social .row{padding:9px 11px;gap:9px;border-radius:10px}
+  body.social .rowIcon{width:26px;height:26px}
+  body.social .rowTitle{font-size:11px}
+  body.social .rowMeta{font-size:9.5px}
+  body.social .rowVal{font-size:11.5px}
+  body.social .btn{font-size:10.5px;padding:8px 10px}
+  body.social .foot{left:64px;bottom:24px;font-size:10.5px}
+</style>
+<script defer>if (new URLSearchParams(location.search).get('social')) document.body.classList.add('social')</script>
+</head>
+<body>
+<div class="grid"></div><div class="glow"></div><div class="glow2"></div>
+<div class="wrap">
+  <div class="left">
+    <div class="brand">
+      <img class="icon" src="../assets/icon.png" alt="">
+      <div>
+        <div class="eyebrow">Paseo plugin</div>
+        <div style="font-size:16px;color:#c9d2db;margin-top:5px;font-weight:500">Machine hygiene for agent work</div>
+      </div>
+    </div>
+    <h1>Machine<br>Cleaner</h1>
+    <div class="tag">Clean the artifacts Paseo leaves behind — orphaned worktrees, developer caches and large files.</div>
+    <div class="list">
+      <div class="pill"><span class="dot" style="background:var(--teal)"></span> Orphaned worktrees</div>
+      <div class="pill"><span class="dot" style="background:var(--green)"></span> Developer caches</div>
+      <div class="pill"><span class="dot" style="background:var(--orange)"></span> Large files</div>
+    </div>
+    <div class="hosts"><span>Works on</span><b>macOS</b><span class="sep"></span><b>Linux</b><span class="sep"></span><b>Windows</b><span class="sep"></span><span>Local only · no telemetry</span></div>
+  </div>
+  <div class="right">
+    <div class="card">
+      <div class="cardTop">
+        <div>
+          <div class="hostLabel">YOUR MAC</div>
+          <div class="cardTitle">Machine Cleaner</div>
+          <div class="scan">Deep scan · just now</div>
+        </div>
+        <div class="btn">Deep scan</div>
+      </div>
+      <div class="selLabel">SELECTED TO FREE</div>
+      <div class="selVal">18.9 GB</div>
+      <div class="selSub">2 of 26 selected · 35.4 GB found</div>
+      <div class="bar"><i></i></div>
+      <div class="rows">
+        <div class="row"><div class="rowIcon"><svg class="i" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></svg></div><div class="rowBody"><div class="rowTitle">Developer caches</div><div class="rowMeta">26 items · safe to rebuild</div></div><div class="rowVal">31.9 GB</div></div>
+        <div class="row"><div class="rowIcon"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="m15 13-4 4m0-4 4 4"/></svg></div><div class="rowBody"><div class="rowTitle">Orphaned worktrees</div><div class="rowMeta">19 branches · 1.8 GB</div></div><div class="rowVal">1.8 GB</div></div>
+        <div class="row"><div class="rowIcon"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 11v4m0 3h.01"/></svg></div><div class="rowBody"><div class="rowTitle">Large files</div><div class="rowMeta">3 items · review before removing</div></div><div class="rowVal">1.7 GB</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="foot"><span class="dot" style="background:var(--green)"></span><b>paseo.sh plugin</b><span>·</span><span>scans stay on your machine</span></div>
+</body>
+</html>

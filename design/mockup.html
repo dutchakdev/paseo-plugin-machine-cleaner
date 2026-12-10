@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Machine Cleaner mockup</title>
+<style>
+  :root{
+    --bg:#151515; --surface:#202020; --surface2:#282828; --surface3:#303030;
+    --border:#343434; --fg:#f1f1f1; --muted:#9b9b9b; --muted2:#777;
+    --accent:#e9e9e9; --accent-fg:#141414;
+    --green:#7ac77a; --orange:#d9a45e; --red:#e07a7a; --teal:#8de3d0;
+    --mono:"JetBrainsMono NF","Noto Sans Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;width:1600px;height:1000px;overflow:hidden;background:var(--bg);color:var(--fg);
+    font-family:"Noto Sans","Adwaita Sans",sans-serif;-webkit-font-smoothing:antialiased}
+  .topbar{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 38px;
+    border-bottom:1px solid #232323;color:var(--muted);font-size:13px}
+  .crumb{display:flex;align-items:center;gap:8px}
+  .crumb b{color:#cfcfcf;font-weight:500}
+  .host{display:flex;align-items:center;gap:8px;border:1px solid var(--border);background:#1d1d1d;
+    border-radius:9px;padding:7px 11px;color:#d7d7d7;font-size:12.5px}
+  .page{width:1280px;margin:22px auto 0;display:flex;flex-direction:column;gap:14px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:16px}
+  .hero{padding:22px 24px 20px}
+  .heroTop{display:flex;justify-content:space-between;gap:24px}
+  .eyebrow{font-size:11px;letter-spacing:.12em;font-weight:700;color:var(--muted)}
+  h1{font-size:34px;line-height:1.1;margin:4px 0 5px;letter-spacing:-.02em;font-weight:700}
+  .scanline{font-size:13px;color:var(--muted)}
+  .actions{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border-radius:10px;
+    background:var(--surface2);border:1px solid #3b3b3b;color:var(--fg);font-size:13.5px;font-weight:600;white-space:nowrap}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+  .btn.danger{background:var(--red);border-color:var(--red);color:#1b1111}
+  .btn.ghost{background:transparent}
+  .selected{display:flex;align-items:flex-end;justify-content:space-between;margin-top:18px}
+  .label{font-size:11px;letter-spacing:.12em;font-weight:700;color:var(--muted)}
+  .big{font-size:42px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin-top:2px}
+  .sub{font-size:12.5px;color:var(--muted);margin-top:1px}
+  .warnpill{display:flex;align-items:center;gap:6px;color:var(--orange);font-size:12px}
+  .bar{height:7px;border-radius:4px;background:var(--surface3);margin-top:13px;overflow:hidden}
+  .bar>i{display:block;height:100%;width:7.2%;background:var(--teal);border-radius:4px}
+  .tabs{display:flex;gap:3px;background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:4px;align-self:flex-start}
+  .tab{height:32px;padding:0 15px;border-radius:8px;display:flex;align-items:center;font-size:13px;font-weight:600;color:var(--muted)}
+  .tab.on{background:var(--surface3);color:var(--fg)}
+  .cats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .cat{padding:16px;display:flex;flex-direction:column;gap:7px}
+  .catTop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .catName{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+  .catVal{font-size:23px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .catMeta{font-size:11.5px;color:var(--muted)}
+  .catItems{font-size:11.5px;color:var(--muted);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .risk{padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+  .riskTitle{font-size:14px;font-weight:600;margin-bottom:2px}
+  .riskRow{display:flex;align-items:center;gap:9px;font-size:13px}
+  .riskRow .dot{flex:none}
+  .riskRow .rl{flex:1}
+  .riskRow .rv{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
+  .riskVal{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
+  .dot{width:9px;height:9px;border-radius:50%;flex:none}
+  .filters{padding:12px;display:flex;flex-direction:column;gap:10px}
+  .chips{display:flex;gap:2px;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:3px;align-self:flex-start}
+  .chip{height:28px;padding:0 11px;border-radius:7px;display:flex;align-items:center;font-size:12px;font-weight:600;color:var(--muted)}
+  .chip.on{background:var(--surface3);color:var(--fg)}
+  .search{height:34px;border:1px solid var(--border);background:#1a1a1a;border-radius:8px;display:flex;align-items:center;gap:8px;
+    padding:0 10px;color:var(--muted);font-size:13px}
+  .group{padding:16px}
+  .groupHead{display:flex;align-items:flex-start;gap:10px}
+  .check{width:21px;height:21px;border-radius:6px;border:1.5px solid var(--border);margin-top:1px;flex:none;position:relative}
+  .check.on{background:var(--accent);border-color:var(--accent)}
+  .check.on:after{content:"";position:absolute;left:6px;top:3px;width:5px;height:9px;border:solid var(--accent-fg);
+    border-width:0 2px 2px 0;transform:rotate(45deg)}
+  .groupTitle{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600}
+  .groupCount{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;margin-left:auto}
+  .groupDesc{font-size:12px;color:var(--muted);line-height:1.4;margin-top:4px}
+  .rows{margin-top:8px}
+  .row{display:flex;align-items:flex-start;gap:10px;padding:12px 6px;border-top:1px solid var(--border)}
+  .row:first-child{border-top:0}
+  .rowBody{flex:1;min-width:0}
+  .rowTitle{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
+  .rowDetail{font-size:12px;color:var(--muted);line-height:1.35;margin-top:2px}
+  .facts{font-size:11.5px;color:var(--muted);line-height:1.4;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .facts b{font-weight:500;color:#c9c9c9}
+  .facts .g{color:var(--green)} .facts .o{color:var(--orange)} .facts .r{color:var(--red)}
+  .rowRight{width:90px;text-align:right;flex:none;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;line-height:1.4}
+  .rowRight .size{font-size:13px;color:#cfcfcf}
+  .rowRight .note{font-size:10.5px;color:var(--muted2)}
+  .info{width:22px;height:22px;color:var(--muted);flex:none;margin-top:6px}
+  .actionbar:before{content:"";position:absolute;left:0;right:0;bottom:100%;height:44px;background:linear-gradient(to top,var(--bg),transparent);pointer-events:none}
+  .actionbar{position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:1280px;height:62px;
+    border-top:1px solid var(--border);background:var(--surface);display:flex;align-items:center;gap:14px;padding:0 18px;
+    border-radius:14px 14px 0 0}
+  .actionbar .left{flex:1}
+  .actionbar .k{font-size:13px;font-weight:600}
+  .actionbar .s{font-size:11px;color:var(--muted)}
+  .modalLayer{position:fixed;inset:0;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center}
+  .modal{width:590px;background:#222;border:1px solid #3a3a3a;border-radius:16px;padding:20px;box-shadow:0 40px 120px rgba(0,0,0,.65)}
+  .modalHead{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700}
+  .modalRisk{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--red);margin-top:16px}
+  .modalDetail{font-size:12.5px;color:var(--muted);line-height:1.45;margin-top:8px}
+  .modalFacts{margin-top:14px;display:flex;flex-direction:column;gap:7px}
+  .mf{display:flex;justify-content:space-between;gap:22px;font-size:12.5px}
+  .mf span:first-child{color:var(--muted)}
+  .mf span:last-child{text-align:right;color:#d6d6d6;font-weight:500}
+  .path{margin-top:14px;background:#1a1a1a;border:1px solid #303030;border-radius:8px;padding:9px 11px;
+    font-family:var(--mono);font-size:11px;color:#bdbdbd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .loss{font-size:12px;line-height:1.45;margin-top:10px}
+  .modalActions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+  svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  svg.i.sm{width:14px;height:14px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="m15 13-4 4m0-4 4 4"/></symbol>
+  <symbol id="db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></symbol>
+  <symbol id="file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 11v4m0 3h.01"/></symbol>
+  <symbol id="branch" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="7" r="2.5"/><path d="M6 7.5v9M18 9.5c0 4-4 3.5-6 5.5"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6"/><path d="M20 4v7h-7"/></symbol>
+  <symbol id="trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v6m4-6v6"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><path d="M12 3 2.5 20h19z"/><path d="M12 9v5m0 3h.01"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="laptop" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+</svg>
+
+<div class="topbar">
+  <div class="crumb"><span>Plugins</span><span>/</span><b>Machine Cleaner</b></div>
+  <div class="host"><svg class="i sm"><use href="#laptop"/></svg> studio-mac</div>
+</div>
+
+<div id="app" class="page"></div>
+
+<script>
+const icon = (id, cls="i") => `<svg class="${cls}"><use href="#${id}"/></svg>`;
+const mesh = (kind) => `<span class="dot" style="background:var(--${kind})"></span>`;
+
+const header = ({deep=true, selected="2.4 GB", count="6 of 48", pct=7}={}) => `
+  <div class="card hero">
+    <div class="heroTop">
+      <div>
+        <div class="eyebrow">STUDIO-MAC</div>
+        <h1>Machine Cleaner</h1>
+        <div class="scanline">${deep ? "Deep scan · just now" : "Quick scan · just now"}</div>
+      </div>
+      <div class="actions">
+        <div class="btn">${icon("refresh","i sm")} Quick scan</div>
+        <div class="btn">${icon("search","i sm")} Deep scan</div>
+      </div>
+    </div>
+    <div class="selected">
+      <div>
+        <div class="label">SELECTED TO FREE</div>
+        <div class="big">${selected}</div>
+        <div class="sub">${count} selected · 35.4 GB found</div>
+      </div>
+    </div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+  </div>`;
+
+const tabs = (active) => `<div class="tabs">
+  <div class="tab ${active==="overview"?"on":""}">Overview</div>
+  <div class="tab ${active==="findings"?"on":""}">Findings</div>
+  <div class="tab ${active==="operations"?"on":""}">Operations</div>
+</div>`;
+
+const cats = `
+  <div class="cats">
+    <div class="card cat">
+      <div class="catTop"><div class="catName">${icon("folder")} Paseo artifacts</div>${icon("chev","i sm")}</div>
+      <div class="catVal">1.8 GB</div>
+      <div class="catMeta">19 items · 0 unmeasured</div>
+      <div class="catItems">checkout-fix · tidy-fox · stale-plugin</div>
+    </div>
+    <div class="card cat">
+      <div class="catTop"><div class="catName">${icon("db")} Developer caches</div>${icon("chev","i sm")}</div>
+      <div class="catVal">31.9 GB</div>
+      <div class="catMeta">26 items · 2 unmeasured</div>
+      <div class="catItems">uv cache · Gradle caches · pnpm store</div>
+    </div>
+    <div class="card cat">
+      <div class="catTop"><div class="catName">${icon("file")} Large files</div>${icon("chev","i sm")}</div>
+      <div class="catVal">1.7 GB</div>
+      <div class="catMeta">3 items</div>
+      <div class="catItems">Xcode_16.xip · Paseo.dmg · demo.mov</div>
+    </div>
+  </div>`;
+
+const coverage = `
+  <div class="card risk">
+    <div class="riskTitle">Scan coverage</div>
+    <div class="riskRow"><span class="rl">Paseo home</span><span class="rv">/Users/demo/.paseo</span></div>
+    <div class="riskRow"><span class="rl">Worktrees</span><span class="rv">/Users/demo/.paseo/worktrees</span></div>
+    <div class="riskRow"><span class="rl">Large-file roots</span><span class="rv">~/Downloads, ~/Desktop</span></div>
+    <div class="riskRow"><span class="rl">Caches measured</span><span class="rv">24 of 26 · 2 timed out</span></div>
+  </div>`;
+
+const risk = `
+  <div class="card risk">
+    <div class="riskTitle">Risk breakdown</div>
+    <div class="riskRow">${mesh("green")}<span class="rl">Safe to remove</span><span class="rv">26 · 31.9 GB</span></div>
+    <div class="riskRow">${mesh("orange")}<span class="rl">Review first</span><span class="rv">19 · 1.8 GB</span></div>
+    <div class="riskRow">${mesh("red")}<span class="rl">Data can be lost</span><span class="rv">3 · 1.7 GB</span></div>
+  </div>`;
+
+const filters = (cat="Paseo", risk="All risk", count=19) => `
+  <div class="card filters">
+    <div class="chips">
+      ${["All","Paseo","Caches","Large files"].map(x=>`<div class="chip ${x===cat?"on":""}">${x}</div>`).join("")}
+    </div>
+    <div class="chips">
+      ${["All risk","Safe","Review","Risky"].map(x=>`<div class="chip ${x===risk?"on":""}">${x}</div>`).join("")}
+    </div>
+    <div class="search">${icon("search","i sm")} Search by name or path</div>
+    <div style="font-size:11.5px;color:var(--muted)">${count} items in this view</div>
+  </div>`;
+
+const branchRow = (name, repo, date) => `
+  <div class="row">
+    <div class="check"></div>
+    <div class="rowBody">
+      <div class="rowTitle">${name} ${mesh("orange")}</div>
+      <div class="rowDetail">${repo} · upstream deleted · merged into current HEAD</div>
+      <div class="facts"><b>Last commit:</b> ${date} · <b>Repo:</b> ${repo} · <span class="o">Upstream: deleted</span> · <span class="g">Merged: into HEAD</span> · Disk: ref only</div>
+    </div>
+    <div class="rowRight"><div class="size">0 B</div><div class="note">ref only</div><div>${date}</div></div>
+    <div class="info">${icon("info","i sm")}</div>
+  </div>`;
+
+const branchesGroup = `
+  <div class="card group">
+    <div class="groupHead">
+      <div class="check"></div>
+      <div style="flex:1">
+        <div class="groupTitle">${icon("branch")} Leftover branches<span class="groupCount">0/19 · 0 B</span></div>
+        <div class="groupDesc">Local branches whose upstream was deleted and that are already merged into the baseline. They are git refs, not files: deleting one tidies the repo but frees almost no disk space.</div>
+      </div>
+    </div>
+    <div class="rows">
+      ${branchRow("chore/dependabot-pins","account-switcher","2026-10-15")}
+      ${branchRow("docs/cross-link-plugins","account-switcher","2026-11-04")}
+      ${branchRow("docs/healthier-screenshot","account-switcher","2026-10-15")}
+      ${branchRow("docs/listing-polish","account-switcher","2026-10-26")}
+    </div>
+  </div>`;
+
+const cacheRow = (title, tool, size, date, selected=false, risk="safe", hint="re-downloaded on the next run") => `
+  <div class="row">
+    <div class="check ${selected?"on":""}"></div>
+    <div class="rowBody">
+      <div class="rowTitle">${title} ${risk==="review"?mesh("orange"):""}</div>
+      <div class="rowDetail">${tool} · ${risk==="review"?"review before clearing":"safe to rebuild"}</div>
+      <div class="facts"><b>Last changed:</b> ${date} · <b>Re-download:</b> ${hint}</div>
+    </div>
+    <div class="rowRight"><div class="size">${size}</div><div>${date}</div></div>
+    <div class="info">${icon("info","i sm")}</div>
+  </div>`;
+
+const cachesGroup = `
+  <div class="card group">
+    <div class="groupHead">
+      <div class="check"></div>
+      <div style="flex:1">
+        <div class="groupTitle">${icon("db")} Developer caches<span class="groupCount">2/26 · 18.9 GB</span></div>
+        <div class="groupDesc">Package-manager and build caches found on this machine. Each tool downloads or rebuilds them on demand. Selected only when you ask.</div>
+      </div>
+    </div>
+    <div class="rows">
+      ${cacheRow("uv cache","uv","15.9 GB","2 days ago",true,"safe","re-downloaded on the next uv sync")}
+      ${cacheRow("Gradle caches","Gradle","8.4 GB","5 days ago",true,"safe","the next Gradle build re-resolves dependencies")}
+      ${cacheRow("pnpm store","pnpm","3.1 GB","3 days ago",false,"safe","rebuilt on the next pnpm install")}
+      ${cacheRow("npm cache","npm","2.1 GB","1 day ago",false,"safe","re-downloaded on the next install")}
+    </div>
+  </div>`;
+
+const worktreesGroup = `
+  <div class="card group">
+    <div class="groupHead">
+      <div class="check"></div>
+      <div style="flex:1">
+        <div class="groupTitle">${icon("folder")} Orphaned worktrees<span class="groupCount">1/2 · 1.8 GB</span></div>
+        <div class="groupDesc">Folders under the Paseo worktrees root that no active workspace or agent references. Sizes are measured by a deep scan.</div>
+      </div>
+    </div>
+    <div class="rows">
+      <div class="row">
+        <div class="check on"></div>
+        <div class="rowBody">
+          <div class="rowTitle">tidy-fox ${mesh("orange")}</div>
+          <div class="rowDetail">shop · feature/checkout · merged</div>
+          <div class="facts"><b>Folder changed:</b> 18 days ago · <b>Last commit:</b> 12 days ago · <b>Commit:</b> fix: retry checkout · <span class="g">Merged: yes</span></div>
+        </div>
+        <div class="rowRight"><div class="size">1.4 GB</div><div>18 days ago</div></div>
+        <div class="info">${icon("info","i sm")}</div>
+      </div>
+      <div class="row">
+        <div class="check"></div>
+        <div class="rowBody">
+          <div class="rowTitle">checkout-fix ${mesh("red")}</div>
+          <div class="rowDetail">shop · feature/checkout · 2 uncommitted files · 3 unmerged commits</div>
+          <div class="facts"><b>Folder changed:</b> 2 days ago · <b>Last commit:</b> 1 day ago · <span class="r">Uncommitted: 2 files</span> · <span class="o">Unmerged: 3 commits</span></div>
+        </div>
+        <div class="rowRight"><div class="size">412 MB</div><div>2 days ago</div></div>
+        <div class="info">${icon("info","i sm")}</div>
+      </div>
+    </div>
+  </div>`;
+
+const actionbar = `
+  <div class="actionbar">
+    <div class="left"><div class="k">2 selected · 18.9 GB</div><div class="s">0 risky · 0 to review</div></div>
+    <div class="btn primary">${icon("trash","i sm")} Review &amp; clean</div>
+  </div>`;
+const worktreeActionbar = `
+  <div class="actionbar">
+    <div class="left"><div class="k">1 selected · 1.4 GB</div><div class="s">0 risky · 1 to review</div></div>
+    <div class="btn primary">${icon("trash","i sm")} Review &amp; clean</div>
+  </div>`;
+
+const modal = `
+  <div class="modalLayer">
+    <div class="modal">
+      <div class="modalHead">${icon("alert")} checkout-fix</div>
+      <div class="modalRisk">${mesh("red")} Destructive — data can be lost</div>
+      <div class="modalDetail">shop · feature/checkout · 2 uncommitted files · 3 unmerged commits</div>
+      <div class="modalFacts">
+        <div class="mf"><span>Folder changed</span><span>2 days ago</span></div>
+        <div class="mf"><span>Last commit</span><span>1 day ago</span></div>
+        <div class="mf"><span>Commit</span><span>fix: retry checkout</span></div>
+        <div class="mf"><span>Branch</span><span>feature/checkout</span></div>
+        <div class="mf"><span>Compared to</span><span>main</span></div>
+        <div class="mf"><span>Uncommitted</span><span style="color:var(--red)">2 files</span></div>
+        <div class="mf"><span>Unmerged</span><span style="color:var(--orange)">3 commits</span></div>
+        <div class="mf"><span>Merged</span><span style="color:var(--orange)">no</span></div>
+      </div>
+      <div class="path">/Users/demo/.paseo/worktrees/21jx73l1/checkout-fix</div>
+      <div class="loss" style="color:var(--red)">2 uncommitted files will be deleted with this folder.</div>
+      <div class="loss" style="color:var(--orange)">3 commits are only in this branch. The branch itself stays.</div>
+      <div class="modalActions">
+        <div class="btn ghost">Close</div>
+        <div class="btn primary">${icon("check","i sm")} Select</div>
+      </div>
+    </div>
+  </div>`;
+
+const screen = new URLSearchParams(location.search).get("screen") || "overview";
+let html = "";
+if (screen === "overview") {
+  html = header() + tabs("overview") + cats + risk + coverage;
+} else if (screen === "caches") {
+  html = header({selected:"18.9 GB", count:"2 of 26", pct:56}) + tabs("findings") + filters("Caches","All risk",26) + cachesGroup + actionbar;
+} else if (screen === "worktrees") {
+  html = header({selected:"1.4 GB", count:"1 of 2", pct:4}) + tabs("findings") + filters("Paseo","All risk",2) + worktreesGroup + worktreeActionbar + modal;
+} else {
+  html = header() + tabs("operations");
+}
+document.getElementById("app").innerHTML = html;
+</script>
+</body>
+</html>

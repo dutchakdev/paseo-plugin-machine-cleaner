@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="64" y1="32" x2="448" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0d1117"/>
+      <stop offset="0.55" stop-color="#131c26"/>
+      <stop offset="1" stop-color="#1d2b37"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="150" y1="120" x2="380" y2="390" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#9af2db"/>
+      <stop offset="1" stop-color="#4fc3b0"/>
+    </linearGradient>
+    <linearGradient id="eraser" x1="200" y1="330" x2="410" y2="270" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dbe6ef"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
+  <rect x="17.5" y="17.5" width="477" height="477" rx="110.5" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="3"/>
+
+  <g filter="url(#shadow)">
+    <circle cx="256" cy="248" r="122" fill="none" stroke="url(#ring)" stroke-width="24"
+            stroke-linecap="round" stroke-dasharray="565 202" transform="rotate(38 256 248)"/>
+    <circle cx="256" cy="248" r="58" fill="none" stroke="#7fe0c3" stroke-opacity="0.3" stroke-width="14"
+            stroke-dasharray="40 24"/>
+    <circle cx="256" cy="248" r="12" fill="#7fe0c3"/>
+  </g>
+
+  <g transform="rotate(-38 300 322)">
+    <rect x="176" y="286" width="250" height="72" rx="24" fill="url(#eraser)"/>
+    <rect x="176" y="286" width="72" height="72" rx="24" fill="#7fe0c3"/>
+    <rect x="248" y="286" width="10" height="72" fill="#0d1117" opacity="0.18"/>
+    <rect x="286" y="304" width="96" height="10" rx="5" fill="#0d1117" opacity="0.16"/>
+  </g>
+
+  <g fill="#ffd479">
+    <path d="M394 104l7 18 18 7-18 7-7 18-7-18-18-7 18-7z"/>
+    <path d="M126 154l5 13 13 5-13 5-5 13-5-13-13-5 13-5z" opacity="0.85"/>
+    <path d="M400 360l4 11 11 4-11 4-4 11-4-11-11-4 11-4z" opacity="0.7"/>
+  </g>
+</svg>

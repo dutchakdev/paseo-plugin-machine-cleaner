@@ -53,7 +53,18 @@ The **info** button opens full details and the exact path.
 | Large files                | Individual files above the threshold under the configured roots (default `~/Downloads, ~/Desktop`) | Off       |
 
 A worktree is never pre-selected when it has uncommitted files, commits outside the baseline, a git
-lock, or a Git status that could not be read. Large files are always user data and start unselected.
+lock, or a Git status that could not be read. It is also left unselected when:
+
+- **It has commits on a detached HEAD that no branch, tag or remote reaches.** Removing the
+  worktree would leave them only in the reflog, so the worktree is marked destructive.
+- **It holds ignored files that are not build output, such as `.env` or local config.**
+  `git worktree remove` deletes ignored files without asking, so the row lists them. Dependency
+  and build folders (`node_modules`, `dist`, `.next`, `target`, `.venv`…) and logs don't count.
+
+A worktree is removed with plain `git worktree remove`, so Git refuses one that changed after the
+last check. `--force` is used only for a worktree you confirmed as destructive. Git also refuses a
+worktree with submodules without `--force`; remove that one by hand. Large files are always user
+data and start unselected.
 
 ## How it decides
 

@@ -10,6 +10,7 @@ import {
   isInside,
   realpathOr,
   run,
+  worktreeRisk,
   type CleanerPaseo,
   type ScanOptions,
 } from "./scan";
@@ -71,9 +72,14 @@ async function removeWorktree(item: Artifact, root: string, home: string): Promi
         message: "Git status could not be read; open this worktree and check it manually before deleting.",
       };
     }
-    const removed = await run("git", ["-C", repo, "worktree", "remove", "--force", path], {
-      timeoutMs: 120_000,
-    });
+    // `--force` only for a worktree the user confirmed as destructive. Otherwise Git's own check
+    // stays armed and refuses a worktree that gained changes after the fresh inspection.
+    const force = item.risk === "destructive";
+    const removed = await run(
+      "git",
+      ["-C", repo, "worktree", "remove", ...(force ? ["--force"] : []), path],
+      { timeoutMs: 120_000 },
+    );
     if (!removed.ok) {
       // Never fall back to rm here: a refused git removal means the worktree may hold changes.
       return {
@@ -245,7 +251,7 @@ export async function cleanArtifact(
 
     if (item.kind === "worktree" && item.path && item.meta.repo) {
       const fresh = await inspectWorktree(item.path, 5_000, Date.now() + 10_000);
-      const freshRisk: Artifact["risk"] = fresh.dirty ? "destructive" : "review";
+      const freshRisk = worktreeRisk(fresh);
       if (!fresh.statusOk) {
         return {
           id: item.id,
@@ -272,6 +278,8 @@ export async function cleanArtifact(
       item.meta.modifiedFiles = String(fresh.modifiedFiles);
       item.meta.untrackedFiles = String(fresh.untrackedFiles);
       item.meta.commitsAhead = String(fresh.commitsAhead);
+      item.meta.unreachableCommits = String(fresh.unreachableCommits);
+      item.meta.ignoredFiles = String(fresh.ignoredFiles);
     }
 
     let outcome: RemovalOutcome;

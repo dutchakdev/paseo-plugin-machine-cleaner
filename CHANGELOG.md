@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Safety
+
+- A worktree on a detached HEAD with commits that no branch, tag or remote reaches is marked
+  destructive and is no longer pre-selected. Before, removing it left those commits only in the
+  reflog.
+- Ignored files that are not build output, such as `.env`, are counted and listed. A worktree that
+  holds them is no longer pre-selected.
+- Worktrees confirmed as "review" are removed without `--force`, so Git refuses one that changed
+  after the last check. `--force` is kept for worktrees confirmed as destructive.
+
+### Tests
+
+- Integration tests for cleanup on real Git repositories: detached HEAD, ignored files, dirty,
+  locked, excluded and late-changed worktrees, leftover folders, large files and caches.
+
 ## 1.0.0 - 2026-12-10
 
 ### Added

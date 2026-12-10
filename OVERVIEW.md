@@ -50,6 +50,11 @@ no disk space.
 - A worktree is never removed when Git status cannot be read, when it is locked, or when
   `git worktree remove` refuses. The plugin does not fall back to recursive deletion for a Git
   worktree.
+- A worktree is removed without `--force` unless you confirmed it as destructive, so Git still
+  refuses one that changed after the last check.
+- Commits on a detached HEAD that no branch, tag or remote reaches make a worktree destructive.
+  Ignored files that are not build output, such as `.env`, are listed, and the worktree is not
+  pre-selected.
 - Branches are deleted with `git branch -d`, so Git refuses an unmerged branch.
 - Broken workspaces are archived through the Paseo SDK; no files are touched.
 - Caches must sit below the user home and must not be reached through a symbolic link. Cache

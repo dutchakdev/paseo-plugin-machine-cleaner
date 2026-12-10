@@ -1202,6 +1202,21 @@ export function CleanerScreen({ theme, layout, host }: PluginScreenProps) {
                   itself stays.
                 </Text>
               ) : null}
+              {detailItem.meta.unreachableCommits && detailItem.meta.unreachableCommits !== "0" ? (
+                <Text style={{ color: colors.statusDanger, fontSize: 12.5, lineHeight: 18 }}>
+                  {detailItem.meta.unreachableCommits} commit
+                  {detailItem.meta.unreachableCommits === "1" ? " is" : "s are"} on a detached HEAD that no
+                  branch, tag or remote reaches. Removing the worktree leaves{" "}
+                  {detailItem.meta.unreachableCommits === "1" ? "it" : "them"} only in the reflog.
+                </Text>
+              ) : null}
+              {detailItem.meta.ignoredFiles && detailItem.meta.ignoredFiles !== "0" ? (
+                <Text style={{ color: colors.statusWarning, fontSize: 12.5, lineHeight: 18 }}>
+                  {detailItem.meta.ignoredFiles} ignored file
+                  {detailItem.meta.ignoredFiles === "1" ? "" : "s"} that are not build output (such as .env)
+                  will be deleted with this folder.
+                </Text>
+              ) : null}
               <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8, marginTop: 4 }}>
                 <ActionButton
                   label="Close"
@@ -1267,6 +1282,24 @@ export function CleanerScreen({ theme, layout, host }: PluginScreenProps) {
               <Text key={item.id} style={{ color: colors.statusDanger, fontSize: 11.5, lineHeight: 16 }}>
                 {item.title}: {item.meta.dirtyFiles} uncommitted file
                 {item.meta.dirtyFiles === "1" ? "" : "s"}
+              </Text>
+            ))}
+          {selectedItems
+            .filter((item) => item.meta.unreachableCommits && item.meta.unreachableCommits !== "0")
+            .slice(0, 5)
+            .map((item) => (
+              <Text key={`${item.id}:unreachable`} style={{ color: colors.statusDanger, fontSize: 11.5, lineHeight: 16 }}>
+                {item.title}: {item.meta.unreachableCommits} commit
+                {item.meta.unreachableCommits === "1" ? "" : "s"} on no branch
+              </Text>
+            ))}
+          {selectedItems
+            .filter((item) => item.meta.ignoredFiles && item.meta.ignoredFiles !== "0")
+            .slice(0, 5)
+            .map((item) => (
+              <Text key={`${item.id}:ignored`} style={{ color: colors.statusWarning, fontSize: 11.5, lineHeight: 16 }}>
+                {item.title}: {item.meta.ignoredFiles} ignored file
+                {item.meta.ignoredFiles === "1" ? "" : "s"} (not build output)
               </Text>
             ))}
           <Text style={{ color: colors.foregroundMuted, fontSize: 12 }}>

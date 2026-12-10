@@ -355,6 +355,15 @@ interface GitInfo {
   mergedIntoHead: boolean;
   /** Commits reachable from the worktree branch but not from the baseline. */
   commitsAhead: number;
+  /**
+   * On a detached HEAD: commits that no branch, tag or remote reaches. Removing the worktree
+   * leaves them reachable only through the reflog, so they count as data loss.
+   */
+  unreachableCommits: number;
+  /** Ignored entries that are not rebuildable output, such as `.env` or local config. */
+  ignoredFiles: number;
+  /** Up to three ignored entry paths, for display. */
+  ignoredSample: string[];
   lastCommitMs: number | null;
   lastCommitSubject: string | null;
 }
@@ -373,9 +382,72 @@ function unknownGit(repo: string | null = null): GitInfo {
     locked: false,
     mergedIntoHead: false,
     commitsAhead: 0,
+    unreachableCommits: 0,
+    ignoredFiles: 0,
+    ignoredSample: [],
     lastCommitMs: null,
     lastCommitSubject: null,
   };
+}
+
+/**
+ * Ignored paths that any build or install recreates. `git worktree remove` deletes ignored files
+ * without asking, so everything else ignored (`.env`, local config, notes) is surfaced instead.
+ */
+const REBUILDABLE_SEGMENTS = new Set([
+  "node_modules",
+  "dist",
+  "build",
+  "out",
+  "coverage",
+  "target",
+  ".next",
+  ".nuxt",
+  ".svelte-kit",
+  ".turbo",
+  ".cache",
+  ".parcel-cache",
+  ".vite",
+  ".expo",
+  ".gradle",
+  ".venv",
+  "venv",
+  "__pycache__",
+  ".pytest_cache",
+  ".mypy_cache",
+  ".ruff_cache",
+  ".tox",
+  "DerivedData",
+  "Pods",
+  ".build",
+]);
+const REBUILDABLE_FILE = /(\.log|\.tsbuildinfo|\.pyc|\.pyo|^\.DS_Store|^Thumbs\.db)$/;
+
+/** True when an ignored porcelain path (relative, `/` separated) is regenerated output. */
+export function isRebuildableIgnored(path: string): boolean {
+  const segments = path.replace(/\/+$/, "").split("/").filter(Boolean);
+  if (segments.length === 0) return true;
+  if (segments.some((segment) => REBUILDABLE_SEGMENTS.has(segment))) return true;
+  return REBUILDABLE_FILE.test(segments[segments.length - 1]!);
+}
+
+/** Strips porcelain v1 quoting from a path (`"a b"` → `a b`). */
+function unquotePorcelain(path: string): string {
+  if (!path.startsWith('"') || !path.endsWith('"')) return path;
+  try {
+    return JSON.parse(path) as string;
+  } catch {
+    return path.slice(1, -1);
+  }
+}
+
+/**
+ * The risk of removing a worktree. Uncommitted files and commits that nothing else reaches are
+ * lost by removal; everything else (a branch with unmerged commits, ignored files) still needs a
+ * look but survives elsewhere or is called out in the facts.
+ */
+export function worktreeRisk(git: Pick<GitInfo, "dirty" | "unreachableCommits">): Artifact["risk"] {
+  return git.dirty || git.unreachableCommits > 0 ? "destructive" : "review";
 }
 
 export async function inspectWorktree(
@@ -394,9 +466,11 @@ export async function inspectWorktree(
   const branch = branchRun.ok ? branchRun.stdout.trim() || null : null;
   if (expired()) return unknownGit(repo);
 
-  const statusRun = await run("git", ["-C", path, "status", "--porcelain", "--untracked-files=normal"], {
-    timeoutMs: Math.max(timeoutMs, 5_000),
-  });
+  const statusRun = await run(
+    "git",
+    ["-C", path, "status", "--porcelain", "--untracked-files=normal", "--ignored"],
+    { timeoutMs: Math.max(timeoutMs, 5_000) },
+  );
   if (expired()) return unknownGit(repo);
   const statusLines = statusRun.ok
     ? statusRun.stdout.split("\n").filter((line) => line.trim().length > 0)
@@ -404,7 +478,18 @@ export async function inspectWorktree(
   let stagedFiles = 0;
   let modifiedFiles = 0;
   let untrackedFiles = 0;
+  let dirtyFiles = 0;
+  let ignoredFiles = 0;
+  const ignoredSample: string[] = [];
   for (const line of statusLines) {
+    if (line.startsWith("!!")) {
+      const ignoredPath = unquotePorcelain(line.slice(3));
+      if (isRebuildableIgnored(ignoredPath)) continue;
+      ignoredFiles += 1;
+      if (ignoredSample.length < 3) ignoredSample.push(ignoredPath);
+      continue;
+    }
+    dirtyFiles += 1;
     if (line.startsWith("??")) {
       untrackedFiles += 1;
       continue;
@@ -412,7 +497,6 @@ export async function inspectWorktree(
     if (line[0] !== " " && line[0] !== "?") stagedFiles += 1;
     if (line[1] !== " " && line[1] !== "?") modifiedFiles += 1;
   }
-  const dirtyFiles = statusLines.length;
   const statusOk = statusRun.ok;
   const dirty = dirtyFiles > 0;
 
@@ -440,6 +524,22 @@ export async function inspectWorktree(
     const parsed = aheadRun.ok ? Number(aheadRun.stdout.trim()) : 0;
     commitsAhead = Number.isFinite(parsed) ? parsed : 0;
   }
+
+  let unreachableCommits = 0;
+  if (repo && branch === "HEAD") {
+    // A detached HEAD has no branch to keep its commits once the worktree is gone.
+    const unreachableRun = await run(
+      "git",
+      ["-C", path, "rev-list", "--count", "HEAD", "--not", "--branches", "--tags", "--remotes"],
+      { timeoutMs },
+    );
+    const parsed = unreachableRun.ok ? Number(unreachableRun.stdout.trim()) : Number.NaN;
+    if (!Number.isFinite(parsed)) {
+      // Unknown reachability must not read as "nothing to lose".
+      return { ...unknownGit(repo), branch };
+    }
+    unreachableCommits = parsed;
+  }
   if (expired()) return unknownGit(repo);
 
   const logRun = await run("git", ["-C", path, "log", "-1", "--format=%ct%x00%s"], { timeoutMs });
@@ -464,6 +564,9 @@ export async function inspectWorktree(
     locked,
     mergedIntoHead,
     commitsAhead,
+    unreachableCommits,
+    ignoredFiles,
+    ignoredSample,
     lastCommitMs,
     lastCommitSubject,
   };
@@ -639,6 +742,10 @@ async function collectOrphanWorktrees(
     const flags: string[] = [];
     if (git.dirty) flags.push(`${git.dirtyFiles} uncommitted file${git.dirtyFiles === 1 ? "" : "s"}`);
     if (git.commitsAhead > 0) flags.push(`${git.commitsAhead} unmerged commit${git.commitsAhead === 1 ? "" : "s"}`);
+    if (git.unreachableCommits > 0) {
+      flags.push(`${git.unreachableCommits} commit${git.unreachableCommits === 1 ? "" : "s"} on no branch`);
+    }
+    if (git.ignoredFiles > 0) flags.push(`${git.ignoredFiles} ignored file${git.ignoredFiles === 1 ? "" : "s"}`);
     if (git.mergedIntoHead && git.branch && git.branch !== "HEAD") flags.push("merged");
     const lastChangeMs = Math.max(info.mtimeMs, git.lastCommitMs ?? 0);
     const facts: ArtifactFact[] = [fact("Folder changed", formatWhen(info.mtimeMs, now), "muted")];
@@ -672,6 +779,19 @@ async function collectOrphanWorktrees(
         fact("Unmerged", `${git.commitsAhead} commit${git.commitsAhead === 1 ? "" : "s"}`, "warning"),
       );
     }
+    if (git.unreachableCommits > 0) {
+      facts.push(
+        fact(
+          "Detached",
+          `${git.unreachableCommits} commit${git.unreachableCommits === 1 ? "" : "s"} on no branch`,
+          "danger",
+        ),
+      );
+    }
+    if (git.ignoredFiles > 0) {
+      const more = git.ignoredFiles > git.ignoredSample.length ? ` +${git.ignoredFiles - git.ignoredSample.length}` : "";
+      facts.push(fact("Ignored", `${git.ignoredSample.join(", ")}${more}`, "warning"));
+    }
     if (git.mergedIntoHead) facts.push(fact("Merged", "yes", "success"));
     artifacts.push({
       id: `worktree:${path}`,
@@ -683,9 +803,16 @@ async function collectOrphanWorktrees(
       bytesKnown: false,
       updatedAt: isoFrom(lastChangeMs),
       facts,
-      risk: git.dirty ? "destructive" : "review",
-      // Uncommitted work, unknown Git state, a lock or commits outside the baseline need a deliberate pick.
-      selected: git.statusOk && !git.dirty && !git.locked && git.commitsAhead === 0,
+      risk: worktreeRisk(git),
+      // Uncommitted work, unknown Git state, a lock, commits outside the baseline or on no branch,
+      // and ignored files that are not build output all need a deliberate pick.
+      selected:
+        git.statusOk &&
+        !git.dirty &&
+        !git.locked &&
+        git.commitsAhead === 0 &&
+        git.unreachableCommits === 0 &&
+        git.ignoredFiles === 0,
       meta: {
         repo: git.repo ?? "",
         branch: git.branch ?? "",
@@ -699,6 +826,8 @@ async function collectOrphanWorktrees(
         locked: git.locked ? "1" : "0",
         baseline: git.baselineBranch ?? "",
         commitsAhead: String(git.commitsAhead),
+        unreachableCommits: String(git.unreachableCommits),
+        ignoredFiles: String(git.ignoredFiles),
         merged: git.mergedIntoHead ? "1" : "0",
         lastCommitAt: git.lastCommitMs === null ? "" : new Date(git.lastCommitMs).toISOString(),
         ageMs: String(now - info.mtimeMs),

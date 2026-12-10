@@ -144,9 +144,9 @@ Plugins must be enabled daemon-wide first, under **Settings → Plugins → Enab
 | Source                                                             | Command                                                 |
 | ------------------------------------------------------------------ | ------------------------------------------------------- |
 | [Plugin directory](https://paseo.sh/plugins), the reviewed version | `paseo plugin add dutchakdev/machine-cleaner`           |
-| npm, the newest release before the directory approves it           | `paseo plugin install npm:paseo-plugin-machine-cleaner` |
+| npm, the newest release before the directory picks it up           | `paseo plugin install npm:paseo-plugin-machine-cleaner` |
 
-Until the directory listing is approved, use the npm source. `paseo plugin ls`
+The [directory listing](https://paseo.sh/plugins/dutchakdev/machine-cleaner) is the default. `paseo plugin ls`
 should then show `machine-cleaner` as `running`, and `paseo plugin update machine-cleaner` pulls
 later releases from the same source. Requires Paseo 0.20 or newer.
 

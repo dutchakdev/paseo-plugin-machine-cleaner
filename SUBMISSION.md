@@ -1,7 +1,12 @@
 # Registry submission sheet
 
-How Machine Cleaner gets listed on [paseo.sh/plugins](https://paseo.sh/plugins). The registry pins
+How Machine Cleaner got listed on [paseo.sh/plugins](https://paseo.sh/plugins). The registry pins
 the npm release, so later versions arrive as automatic bump pull requests.
+
+**Status:** listed as
+[`dutchakdev/machine-cleaner`](https://paseo.sh/plugins/dutchakdev/machine-cleaner), version 1.1.0.
+Review passed (score 4) in [#5248](https://github.com/getpaseo/plugins/pull/5248), merged on
+2026-12-10.
 
 ## Submit
 
@@ -17,8 +22,8 @@ Open the prefilled form:
 Submitted on 2026-12-10 as [issue #5247](https://github.com/getpaseo/plugins/issues/5247); review
 pull request [#5248](https://github.com/getpaseo/plugins/pull/5248).
 
-The form has no notes field. After the bot opens the review pull request, post
-[Notes for the reviewer](#notes-for-the-reviewer) as a comment on the issue.
+The form has no notes field. Add [Notes for the reviewer](#notes-for-the-reviewer) to the issue
+body by editing the issue after it is created; the reviewer reads the issue.
 
 Only the issue form applies the `submission` label that starts intake. Don't open a pull request
 with a record under `plugins/`: the reviewer writes that record, and `publishedAt` and `reviewedAt`

@@ -1,69 +1,79 @@
 # Registry submission sheet
 
-Use this when opening the Paseo plugin registry submission form. Replace the placeholders with the
-public source you choose.
+How Machine Cleaner gets listed on [paseo.sh/plugins](https://paseo.sh/plugins). The registry pins
+the npm release, so later versions arrive as automatic bump pull requests.
 
-**Title:** Machine Cleaner
+## Submit
 
-**Source:** `https://github.com/dutchakdev/paseo-plugin-machine-cleaner` (Git, commit `<release commit>`)
+Open the prefilled form:
+[Submit a plugin](https://github.com/getpaseo/plugins/issues/new?template=submit-plugin.yml&title=Machine%20Cleaner&source=https%3A%2F%2Fwww.npmjs.com%2Fpackage%2Fpaseo-plugin-machine-cleaner%2Fv%2F1.1.0)
 
-**Short description:** Finds and removes the Paseo artifacts that quietly fill the disk: orphaned worktrees, broken workspaces, detached plugin copies, developer caches, leftover branches and large files.
+| Field          | Value                                                                       |
+| -------------- | --------------------------------------------------------------------------- |
+| **Title**      | Machine Cleaner                                                              |
+| **Source**     | `https://www.npmjs.com/package/paseo-plugin-machine-cleaner/v/1.1.0`         |
+| **Categories** | Daemon management (first), Git                                              |
 
-**Categories:** `daemon-management`, `git`
+The form has no notes field. After the bot opens the review pull request, post
+[Notes for the reviewer](#notes-for-the-reviewer) as a comment on the issue.
 
-**Overview:** `OVERVIEW.md` is included in the package and is written in the registry's required order:
-what it does, how it works, setup and supported systems, then settings, data access and limits.
+Only the issue form applies the `submission` label that starts intake. Don't open a pull request
+with a record under `plugins/`: the reviewer writes that record, and `publishedAt` and `reviewedAt`
+are required there.
 
-**Interface images, in `media` order:**
-
-1. `assets/screenshot-overview.png` — 1600×1000, 16:10 card thumbnail
-2. `assets/screenshot-caches.png` — 1600×1000, 16:10
-3. `assets/screenshot-worktrees.png` — 1600×1000, 16:10
-
-**Icon:** `assets/icon.png`, 512×512 PNG.
-
-## Registry record
-
-The prepared record pins the Git commit (no npm release is required for a Git listing):
+## What the review pins
 
 ```json
 {
   "id": "dutchakdev/machine-cleaner",
   "artifact": {
-    "kind": "git",
-    "remote": "https://github.com/dutchakdev/paseo-plugin-machine-cleaner.git",
-    "commit": "<release commit>"
+    "kind": "npm",
+    "package": "paseo-plugin-machine-cleaner",
+    "version": "1.1.0",
+    "resolved": "https://registry.npmjs.org/paseo-plugin-machine-cleaner/-/paseo-plugin-machine-cleaner-1.1.0.tgz",
+    "integrity": "sha512-yv50sMeM3CLRP9kMdDUXXeudRBozLXhhjD4NRswlIJCGH/djQRmAX0R5P/3+BdoSD85rP7m7/bGqn19sOAPYiw=="
   },
   "repository": {
     "url": "https://github.com/dutchakdev/paseo-plugin-machine-cleaner",
-    "commit": "<release commit>"
+    "commit": "bb8c10d47dcf5be9f282fe0b79e49ac8dec2a5ed"
   },
-  "categories": ["daemon-management", "git"],
-  "submittedAt": "2026-12-10T16:35:00Z",
-  "submittedBy": "dutchakdev"
+  "categories": ["daemon-management", "git"]
 }
 ```
 
-The local registry branch `add-machine-cleaner` in a fork of `getpaseo/plugins` contains this record.
+The integrity matches the tarball on npm. Against `getpaseo/plugins`,
+`node scripts/validate.ts --online --changed` reported only the fields the reviewer sets:
+`publishedAt` and `reviewedAt`.
+
+**Listing material in the package:** `OVERVIEW.md`, written in the registry's order (what it does,
+how it works, setup and supported systems, then settings, data access and limits), the 512×512
+`assets/icon.png`, and three 1600×1000 screenshots in `paseo-plugin.json` `media` order:
+`assets/screenshot-overview.png`, `assets/screenshot-caches.png`, `assets/screenshot-worktrees.png`.
 
 ## Before submitting
 
-- Create the public GitHub repository `dutchakdev/paseo-plugin-machine-cleaner` and push commit
-  `<release commit>`. A Git listing does not require an npm release.
-- Confirm the packaged contents: `paseo-plugin.json`, both runtime entries, every local module,
-  `OVERVIEW.md`, `LICENSE`, `assets/`, and the manifest `media` paths. `npm run check` and
-  `node scripts/release.mjs check` cover this locally.
-- Install that exact commit on a test daemon and confirm `paseo plugin ls` shows `running` with no
-  error.
-- Use the submission form so the issue receives the intake label. Registry IDs and local
-  directories are not valid sources. The prepared record can also be opened as a pull request.
+- `npm run check` and `node scripts/release.mjs check` pass on the release commit.
+- Install the pinned version on a test daemon (`paseo plugin install npm:paseo-plugin-machine-cleaner@1.1.0`)
+  and confirm `paseo plugin ls` shows `running` with no error. Run a quick and a deep scan.
 
 ## Notes for the reviewer
 
-- No accounts, tokens, network requests or telemetry.
-- The plugin scans the daemon host only. It uses the Paseo SDK to list active workspaces and agents
-  and to archive broken workspaces; everything else is filesystem and Git inspection.
-- Destructive actions re-check state before removing an item. Worktrees with unreadable Git state,
-  uncommitted changes, a lock, or a refused `git worktree remove` are skipped.
-- Windows support is implemented with `%LOCALAPPDATA%`, `%APPDATA%`, `%USERPROFILE%` paths and a
-  Node folder-size walker; it has not yet been verified on a real Windows host (see `OVERVIEW.md`).
+- **Artifact:** 1.1.0 was published by the Release workflow through npm trusted publishing, with a
+  provenance statement for commit `bb8c10d` (tag `v1.1.0`). 1.0.0 was published by hand and has no
+  provenance. `0.0.0-stage` is npm's staged-publishing placeholder, not a release.
+- **Access:** no accounts, tokens, network requests or telemetry. The plugin scans the daemon host
+  only. It uses the Paseo SDK to list active workspaces and agents and to archive broken workspaces.
+  Everything else is filesystem and Git inspection.
+- **Subprocesses:** `git` and `du` with fixed arguments through `execFile`, never a shell string.
+  Cache-path probes (`npm config get cache`, `pnpm store path`, `yarn cache dir`, `pip cache dir`,
+  `uv cache dir`, `go env`) run in the user home. On Windows, large files go to the Recycle Bin
+  through PowerShell, with the path passed in an environment variable.
+- **Destructive actions** re-check state before removing an item:
+  - worktrees with unreadable Git state, uncommitted changes, a lock, commits on a detached HEAD
+    that nothing else reaches, or ignored files that are not build output are never pre-selected;
+  - `git worktree remove` runs without `--force` unless the user confirmed the item as destructive,
+    and a refusal is never followed by a recursive delete;
+  - large files go to the platform Trash instead of being deleted.
+- **Platforms:** macOS is tested by hand. Scan and cleanup tests run on macOS, Linux and Windows in
+  CI and before every release. The screen has not yet been tried on a Windows host
+  (see `OVERVIEW.md`).

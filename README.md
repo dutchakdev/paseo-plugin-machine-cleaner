@@ -136,6 +136,20 @@ Removal guards:
 
 ![Worktree details](assets/screenshot-worktrees.png)
 
+## Install
+
+Plugins must be enabled daemon-wide first, under **Settings → Plugins → Enable plugins** (the root
+`pluginsEnabled` field in `~/.paseo/config.json`). Then pick a source:
+
+| Source                                                             | Command                                                 |
+| ------------------------------------------------------------------ | ------------------------------------------------------- |
+| [Plugin directory](https://paseo.sh/plugins), the reviewed version | `paseo plugin add dutchakdev/machine-cleaner`           |
+| npm, the newest release before the directory approves it           | `paseo plugin install npm:paseo-plugin-machine-cleaner` |
+
+Until the directory listing is approved, use the npm source. `paseo plugin ls`
+should then show `machine-cleaner` as `running`, and `paseo plugin update machine-cleaner` pulls
+later releases from the same source. Requires Paseo 0.20 or newer.
+
 ## Open it
 
 - Sidebar links (above the project list): **Machine Cleaner** (eraser icon).

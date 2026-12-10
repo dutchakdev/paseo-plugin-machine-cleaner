@@ -58,7 +58,7 @@ particular:
 
 ## Changelog and releases
 
-Versions follow semantic versioning. A pull request with a user-visible change adds an entry under
+Versions follow semantic versioning. A user-visible change adds an entry under
 `## Unreleased` at the top of `CHANGELOG.md` in the `Added`, `Changed`, `Fixed` or `Removed` group.
 The release notes are that section, so write for people who run the plugin.
 
@@ -74,40 +74,30 @@ commit, push and tag commands. Pushing the `v` tag starts the Release workflow, 
 tag, changelog and npm state, packs the package, checks the tarball, publishes to npm with
 provenance, and creates the GitHub release.
 
-### One-time npm setup
+### npm publishing
 
-The workflow publishes with npm trusted publishing (OIDC), so the repository holds no npm token.
-The GitHub side is done: the `npm` environment accepts deployments from `v*` tags only. npm can
-attach a trusted publisher only to a package that already exists, so the first version goes up by
-hand:
+The workflow publishes through npm trusted publishing (OIDC): the repository holds no npm token,
+and every release carries a provenance statement. Two settings make this work, and both are in
+place since 1.1.0:
 
-```mermaid
-flowchart LR
-  A[npm login] --> B[Publish v1.0.0 by hand] --> C[npm trust github] --> D[Push the next v tag within 2 days]
+- **GitHub:** the `npm` environment accepts deployments from `v*` tags only.
+- **npm:** the package trusts `dutchakdev/paseo-plugin-machine-cleaner`, workflow `release.yml`,
+  environment `npm`, and allows direct `npm publish`.
+
+If a release fails at **Publish to npm** with an authentication error, check the npm side first.
+Renaming the workflow file or the environment breaks the trust, and so does a configuration that
+allows only staged publishing. To set it again (npm 11.15 or newer, with two-factor
+authentication; with a passkey, run it in a regular terminal so npm can open the browser):
+
+```sh
+npx -y npm@latest trust github paseo-plugin-machine-cleaner \
+  --repo dutchakdev/paseo-plugin-machine-cleaner --file release.yml --env npm --allow-publish
 ```
 
-1. Log in with an account that has two-factor authentication: `npm login`.
-2. Publish 1.0.0 from its commit (`2470c7f`), then tag it. Do not push the tag first: the workflow
-   would find the version missing on npm and fail to publish without a trusted publisher.
+A new trust configuration expires if nothing publishes through it within two days, so set it right
+before pushing a tag. To retry a failed release, re-run all of its jobs, not only the failed ones: a fresh
+**Verify and pack** sees a version npm already has, skips publishing and only finishes the GitHub
+release.
 
-   ```sh
-   git worktree add --detach /tmp/mc-1.0.0 2470c7f
-   (cd /tmp/mc-1.0.0 && npm publish --access public)
-   git worktree remove /tmp/mc-1.0.0
-   git tag -a v1.0.0 2470c7f -m v1.0.0 && git push origin v1.0.0
-   ```
-
-3. Add the trusted publisher (needs npm 11.15 or newer). `--allow-publish` is required: new
-   configurations otherwise allow only `npm stage publish`, and the workflow runs `npm publish`.
-
-   ```sh
-   npx -y npm@latest trust github paseo-plugin-machine-cleaner \
-     --repo dutchakdev/paseo-plugin-machine-cleaner --file release.yml --env npm --allow-publish
-   ```
-
-4. Cut the next release within two days. A trusted publisher that has not published within two
-   days of its creation expires and has to be added again.
-
-Pushing `v1.0.0` after the manual publish is safe: the workflow sees the version on npm, skips
-publishing and only creates the GitHub release. The registry pins the published artifact or a Git commit; a Git listing can be
-prepared without an npm release.
+The Paseo plugin registry pins the npm release; see `SUBMISSION.md`. Its bump workflow proposes
+each new npm version automatically.

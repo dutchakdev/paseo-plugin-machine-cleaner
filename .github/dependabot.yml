@@ -13,6 +13,13 @@ updates:
       - dependency-name: react
       - dependency-name: react-native
       - dependency-name: '@types/react'
+      # @getpaseo/plugin declares zod as an exact peer (4.4.3) and the RPC schemas run on the
+      # host's copy; typechecking against a newer zod would test a version Paseo does not ship.
+      - dependency-name: zod
+      # TypeScript 7 typechecks this code, but @getpaseo/plugin pins i18next 26.3.0, whose peer
+      # range stops at TypeScript 6. Revisit when the oldest supported SDK accepts 7.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
       # Node types follow the oldest Node.js the CI matrix runs (22.12), so typechecking
       # catches an API that Node lacks. @types/node 26 also clashes with another global
       # URL type here.

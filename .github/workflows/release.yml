@@ -78,7 +78,9 @@ jobs:
     name: Node ${{ matrix.node }} / ${{ matrix.os }}
     needs: verify
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    # The timeout also runs while the job waits for a runner, and hosted macOS runners can
+    # queue for over 15 minutes. The tests themselves finish in a few.
+    timeout-minutes: 45
     permissions:
       contents: read
     strategy:

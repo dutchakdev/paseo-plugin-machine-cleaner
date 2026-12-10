@@ -15,6 +15,7 @@ import { performScan } from "../server/scan";
 const ENV_KEYS = [
   "PASEO_HOME",
   "HOME",
+  "USERPROFILE",
   "XDG_DATA_HOME",
   "GIT_CONFIG_GLOBAL",
   "GIT_CONFIG_NOSYSTEM",
@@ -109,10 +110,12 @@ beforeEach(async () => {
   await mkdir(root, { recursive: true });
   await mkdir(repo);
   process.env.PASEO_HOME = home;
-  // Never let a test touch the real home: large files go to `$HOME`'s Trash.
+  // Never let a test touch the real home: large files go to `$HOME`'s Trash. Windows reads the
+  // home from USERPROFILE, not HOME.
   const userHome = join(run, "home");
   await mkdir(userHome);
   process.env.HOME = userHome;
+  process.env.USERPROFILE = userHome;
   process.env.XDG_DATA_HOME = join(userHome, ".local", "share");
   git(repo, "init", "-q", "-b", "main");
   await writeFile(join(repo, ".gitignore"), ".env\nnode_modules/\n");
@@ -341,6 +344,7 @@ describe("cache cleanup", () => {
   it("empties a cache but keeps the folder", async () => {
     const userHome = await mkdtemp(join(base, "home-"));
     process.env.HOME = userHome;
+    process.env.USERPROFILE = userHome;
     const cache = join(userHome, ".cache", "demo");
     await mkdir(join(cache, "nested"), { recursive: true });
     await writeFile(join(cache, "nested", "blob"), "cached\n");
@@ -353,6 +357,7 @@ describe("cache cleanup", () => {
   it("refuses a cache reached through a symbolic link", async () => {
     const userHome = await mkdtemp(join(base, "home-"));
     process.env.HOME = userHome;
+    process.env.USERPROFILE = userHome;
     const elsewhere = await mkdtemp(join(base, "elsewhere-"));
     await writeFile(join(elsewhere, "keep.txt"), "not a cache\n");
     await mkdir(join(userHome, ".cache"));

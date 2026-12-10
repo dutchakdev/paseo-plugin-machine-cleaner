@@ -14,7 +14,7 @@ npm run release      # release helper; run without arguments for usage
 ```
 
 Paseo compiles TypeScript itself, so the plugin has no build step. The CI workflows run typecheck
-and tests on macOS and Linux, and check the npm tarball before a release.
+and tests on macOS, Linux and Windows, and check the npm tarball before a release.
 
 Keep the Paseo SDK development dependencies pinned to the oldest version the manifest accepts
 (`0.20.0`), so typechecking proves the plugin uses only that API. Do not import

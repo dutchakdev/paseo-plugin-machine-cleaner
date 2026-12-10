@@ -12,7 +12,10 @@ Open the prefilled form:
 | -------------- | --------------------------------------------------------------------------- |
 | **Title**      | Machine Cleaner                                                              |
 | **Source**     | `https://www.npmjs.com/package/paseo-plugin-machine-cleaner/v/1.1.0`         |
-| **Categories** | Daemon management (first), Git                                              |
+| **Categories** | Daemon management (first), Utils                                            |
+
+Submitted on 2026-12-10 as [issue #5247](https://github.com/getpaseo/plugins/issues/5247); review
+pull request [#5248](https://github.com/getpaseo/plugins/pull/5248).
 
 The form has no notes field. After the bot opens the review pull request, post
 [Notes for the reviewer](#notes-for-the-reviewer) as a comment on the issue.
@@ -37,7 +40,7 @@ are required there.
     "url": "https://github.com/dutchakdev/paseo-plugin-machine-cleaner",
     "commit": "bb8c10d47dcf5be9f282fe0b79e49ac8dec2a5ed"
   },
-  "categories": ["daemon-management", "git"]
+  "categories": ["daemon-management", "utils"]
 }
 ```
 

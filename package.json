@@ -33,7 +33,7 @@
     "typescript": "^5.9.3",
     "vite": "^8.4.2",
     "vitest": "^5.1.2",
-    "zod": "^4.4.3"
+    "zod": "^4.6.7"
   },
   "description": "Finds and removes the Paseo artifacts that quietly fill the disk: orphaned worktrees, broken workspaces, detached plugin copies, developer caches, leftover branches and large files.",
   "license": "MIT",

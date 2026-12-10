@@ -6,15 +6,11 @@ import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Artifact } from "../shared/cleanup";
 import { cleanArtifact } from "../server/clean";
-import {
-  collectLargeFiles,
-  DEFAULT_SCAN_OPTIONS,
-  isRebuildableIgnored,
-  missingVolumeReason,
-  performScan,
-  type CleanerPaseo,
-  type ScanOptions,
-} from "../server/scan";
+import { isRebuildableIgnored } from "../server/git";
+import { collectLargeFiles } from "../server/large-files";
+import { type CleanerPaseo, DEFAULT_SCAN_OPTIONS, type ScanOptions } from "../server/options";
+import { missingVolumeReason } from "../server/projects";
+import { performScan } from "../server/scan";
 
 const ENV_KEYS = [
   "PASEO_HOME",

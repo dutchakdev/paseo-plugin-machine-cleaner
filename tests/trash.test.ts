@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { commandPath } from "../server/scan";
+import { commandPath } from "../server/caches";
 import { encodeTrashPath, moveToTrash } from "../server/trash";
 
 const POSIX = process.platform !== "win32";

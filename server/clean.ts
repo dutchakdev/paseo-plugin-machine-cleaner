@@ -2,18 +2,9 @@ import { lstat, readdir, rm, rmdir, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import type { Artifact, CleanItemResult } from "../shared/cleanup";
-import {
-  expandHome,
-  hasSymlinkBelow,
-  inspectWorktree,
-  isExcluded,
-  isInside,
-  realpathOr,
-  run,
-  worktreeRisk,
-  type CleanerPaseo,
-  type ScanOptions,
-} from "./scan";
+import { expandHome, hasSymlinkBelow, isExcluded, isInside, realpathOr, run } from "./fs";
+import { inspectWorktree, worktreeRisk } from "./git";
+import type { CleanerPaseo, ScanOptions } from "./options";
 import { moveToTrash } from "./trash";
 
 async function exists(path: string): Promise<boolean> {
@@ -30,15 +21,6 @@ interface RemovalOutcome {
   message: string | null;
   /** True when the item went to the Trash: its space comes back only when the Trash is emptied. */
   trashed?: boolean;
-}
-
-/** Removes a whole directory tree and verifies it is gone. */
-async function removeTree(path: string, bytes: number): Promise<RemovalOutcome> {
-  await rm(path, { recursive: true, force: true, maxRetries: 3 });
-  if (await exists(path)) {
-    return { bytes: 0, message: "Path still exists after removal" };
-  }
-  return { bytes, message: null };
 }
 
 /**

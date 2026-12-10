@@ -1,7 +1,7 @@
 import { lstat, mkdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, extname, join, relative } from "node:path";
-import { run } from "./scan";
+import { run } from "./fs";
 
 export interface TrashOutcome {
   ok: boolean;

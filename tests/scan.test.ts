@@ -2,7 +2,7 @@ import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { expandHome, hasSymlinkBelow, isExcluded, isInside } from "../server/scan";
+import { expandHome, hasSymlinkBelow, isExcluded, isInside } from "../server/fs";
 
 const temporary: string[] = [];
 

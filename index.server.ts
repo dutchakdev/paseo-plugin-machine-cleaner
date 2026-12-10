@@ -1,20 +1,11 @@
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import type { Artifact, CleanupGroup } from "./shared/cleanup";
 import { cleanArtifact } from "./server/clean";
-import {
-  buildCacheGroup,
-  buildLargeFilesGroup,
-  collectCaches,
-  collectLargeFiles,
-  isExcluded,
-  measureArtifacts,
-  paseoHome,
-  performScan,
-  readConfig,
-  scanOptionsFromSettings,
-  worktreesRoot,
-  type ScanOptions,
-} from "./server/scan";
+import { collectCaches } from "./server/caches";
+import { isExcluded } from "./server/fs";
+import { collectLargeFiles } from "./server/large-files";
+import { paseoHome, readConfig, type ScanOptions, scanOptionsFromSettings, worktreesRoot } from "./server/options";
+import { buildCacheGroup, buildLargeFilesGroup, measureArtifacts, performScan } from "./server/scan";
 import { cachesRpc, cleanItemRpc, largeFilesRpc, measureRpc, scanRpc } from "./shared/cleanup";
 import { cleanerSettings, DEFAULT_CLEANER_SETTINGS } from "./shared/settings";
 

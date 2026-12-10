@@ -20,14 +20,28 @@ Keep the Paseo SDK development dependencies pinned to the oldest version the man
 (`0.20.0`), so typechecking proves the plugin uses only that API. Do not import
 `@getpaseo/client` or `@getpaseo/protocol` from client or server code, even for types: they are
 development dependencies and are absent from an npm installation. Declare the small structural
-interface the server needs in `server/scan.ts` instead.
+interface the server needs in `server/options.ts` (`CleanerPaseo`) instead.
 
 ## Code layout
 
 - `client/` — the screen, the background scan store, and settings UI. React Native only; take every
   color from `theme.colors`.
 - `server/` — scanning and cleanup. Filesystem, Git, and process commands stay here, behind Zod RPC
-  contracts. Never run a shell string; use `execFile` with fixed arguments.
+  contracts. Never run a shell string; use `execFile` with fixed arguments (`run` in `fs.ts`).
+
+  | File             | Holds                                                                       |
+  | ---------------- | --------------------------------------------------------------------------- |
+  | `scan.ts`        | `performScan`, group building and size measurement: the scan entry points  |
+  | `projects.ts`    | Orphaned worktrees, broken workspaces and leftover branches                 |
+  | `home.ts`        | Logs, config backups, plugin staging and detached plugin copies             |
+  | `caches.ts`      | Developer and app cache definitions and discovery                           |
+  | `large-files.ts` | The bounded large-file walk                                                 |
+  | `git.ts`         | Worktree inspection and the worktree risk rule                              |
+  | `clean.ts`       | Removal of one item, its guards and the per-host queue                      |
+  | `trash.ts`       | Moving large files to the platform Trash                                    |
+  | `fs.ts`          | Process runner, path guards, folder sizes and other filesystem helpers      |
+  | `options.ts`     | Scan options, settings mapping, `PASEO_HOME` and the SDK slice              |
+  | `facts.ts`       | Row fact and timestamp helpers                                              |
 - `shared/` — Zod contracts and plain formatting helpers used by both runtimes.
 - `assets/` — the catalog icon and screenshots. `design/` holds the sources and regeneration notes.
 

@@ -3,7 +3,7 @@ import { useRpc } from "@getpaseo/plugin/client";
 import { Icon, Modal, useToast } from "@getpaseo/plugin/client/ui";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import type { Artifact, ArtifactFact, CleanupGroup, ScanResult } from "../shared/cleanup";
+import type { Artifact, ArtifactFact, CleanupGroup } from "../shared/cleanup";
 import {
   cachesRpc,
   cleanItemRpc,
@@ -25,7 +25,6 @@ import {
 } from "./scan-store";
 
 type Colors = PluginScreenProps["theme"]["colors"];
-type Layout = PluginScreenProps["layout"];
 type TabId = "overview" | "findings" | "operations";
 type CategoryId = "all" | "paseo" | "caches" | "large-files";
 type RiskId = "all" | "safe" | "review" | "destructive";

@@ -82,8 +82,9 @@ Settings are stored for the host, so every client connected to the daemon sees t
 ## Requirements and limits
 
 Requires Paseo 0.20 or newer. The daemon must run on the machine being cleaned. macOS and Linux are
-tested; Windows support is implemented with `%LOCALAPPDATA%`, `%APPDATA%` and `%USERPROFILE%` paths
-and a Node folder-size walker instead of `du`, but has not yet been verified on a real Windows host.
+tested; on Windows it uses `%LOCALAPPDATA%`, `%APPDATA%` and `%USERPROFILE%` paths and a Node
+folder-size walker instead of `du`. Scan and cleanup tests run on Windows in CI; the screen has not
+yet been tried on a Windows host.
 
 Sizes are estimates of what a deletion may release. Hard links are counted once; APFS clones and
 shared Docker layers may report more than a deletion frees. The pnpm and Bun caches are linked into

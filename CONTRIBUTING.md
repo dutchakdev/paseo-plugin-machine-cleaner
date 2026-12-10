@@ -74,6 +74,40 @@ commit, push and tag commands. Pushing the `v` tag starts the Release workflow, 
 tag, changelog and npm state, packs the package, checks the tarball, publishes to npm with
 provenance, and creates the GitHub release.
 
-The npm trusted publisher must name the `npm` GitHub environment and allow `v*` tags in the
-repository settings. The registry pins the published artifact or a Git commit; a Git listing can be
+### One-time npm setup
+
+The workflow publishes with npm trusted publishing (OIDC), so the repository holds no npm token.
+The GitHub side is done: the `npm` environment accepts deployments from `v*` tags only. npm can
+attach a trusted publisher only to a package that already exists, so the first version goes up by
+hand:
+
+```mermaid
+flowchart LR
+  A[npm login] --> B[Publish v1.0.0 by hand] --> C[npm trust github] --> D[Push the next v tag within 2 days]
+```
+
+1. Log in with an account that has two-factor authentication: `npm login`.
+2. Publish 1.0.0 from its commit (`2470c7f`), then tag it. Do not push the tag first: the workflow
+   would find the version missing on npm and fail to publish without a trusted publisher.
+
+   ```sh
+   git worktree add --detach /tmp/mc-1.0.0 2470c7f
+   (cd /tmp/mc-1.0.0 && npm publish --access public)
+   git worktree remove /tmp/mc-1.0.0
+   git tag -a v1.0.0 2470c7f -m v1.0.0 && git push origin v1.0.0
+   ```
+
+3. Add the trusted publisher (needs npm 11.15 or newer). `--allow-publish` is required: new
+   configurations otherwise allow only `npm stage publish`, and the workflow runs `npm publish`.
+
+   ```sh
+   npx -y npm@latest trust github paseo-plugin-machine-cleaner \
+     --repo dutchakdev/paseo-plugin-machine-cleaner --file release.yml --env npm --allow-publish
+   ```
+
+4. Cut the next release within two days. A trusted publisher that has not published within two
+   days of its creation expires and has to be added again.
+
+Pushing `v1.0.0` after the manual publish is safe: the workflow sees the version on npm, skips
+publishing and only creates the GitHub release. The registry pins the published artifact or a Git commit; a Git listing can be
 prepared without an npm release.

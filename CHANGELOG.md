@@ -29,6 +29,10 @@
 - The pnpm and Bun caches say that they share files with `node_modules`, and the confirmation
   shows "up to" the selected size.
 
+### Changed
+
+- Scan and cleanup tests run on Windows in CI and before every release.
+
 ### Tests
 
 - Integration tests for cleanup on real Git repositories: detached HEAD, ignored files, dirty,

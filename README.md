@@ -161,9 +161,9 @@ values.
 ## Requirements
 
 No accounts, tokens or network access. Requires Paseo 0.20 or newer. The plugin runs on macOS,
-Linux and Windows. macOS has been tested here; Windows support is implemented with `%LOCALAPPDATA%`,
-`%APPDATA%`, `%USERPROFILE%` paths and a Node size walker instead of `du`, but is not yet verified on
-a real Windows host. The plugin scans the host whose daemon runs it; with several hosts, use the
+Linux and Windows. macOS has been tested here; on Windows the plugin uses `%LOCALAPPDATA%`,
+`%APPDATA%`, `%USERPROFILE%` paths and a Node size walker instead of `du`. The scan and cleanup tests
+run on Windows in CI, but the screen itself has not been tried on a Windows host yet. The plugin scans the host whose daemon runs it; with several hosts, use the
 host picker in the screen header.
 
 ## Development

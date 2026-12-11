@@ -4,6 +4,7 @@
   "description": "Finds and removes the Paseo artifacts that quietly fill the disk: orphaned worktrees, broken workspaces, detached plugin copies, developer caches, leftover branches and large files.",
   "icon": "assets/icon.png",
   "media": [
+    "assets/preview.png",
     "assets/screenshot-overview.png",
     "assets/screenshot-caches.png",
     "assets/screenshot-worktrees.png"

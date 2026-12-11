@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- New listing preview `assets/preview.png` (16:10, the frame the registry renders cards in) in the
+  style of the other dutchakdev plugins, built from the real cache screenshot. It is the first
+  `media` image, so the directory card shows it, and it replaces the banner at the top of the
+  README. The unused `assets/banner.png` is removed.
+
 ## 1.1.0 - 2026-12-10
 
 ### Safety

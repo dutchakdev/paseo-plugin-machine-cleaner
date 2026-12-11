@@ -1,4 +1,4 @@
-![Machine Cleaner](assets/banner.png)
+![Machine Cleaner: free the disk, keep the work. The cache findings view with 18.9 GB selected to free out of 35.4 GB found.](assets/preview.png)
 
 # Machine Cleaner
 

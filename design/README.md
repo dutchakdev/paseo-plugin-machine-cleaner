@@ -6,14 +6,16 @@ and a generic `studio-mac` host; no user paths, hostnames or private files appea
 | File | Size | Use |
 | --- | --- | --- |
 | `assets/icon.png` | 512×512 | Plugin icon in `paseo-plugin.json` and the registry |
-| `assets/screenshot-overview.png` | 1600×1000 (16:10) | First card / catalog thumbnail |
+| `assets/preview.png` | 2400×1500 (16:10) | First `media` image: catalog card thumbnail and README hero |
+| `assets/screenshot-overview.png` | 1600×1000 (16:10) | Overview view |
 | `assets/screenshot-caches.png` | 1600×1000 (16:10) | Cache findings view |
 | `assets/screenshot-worktrees.png` | 1600×1000 (16:10) | Worktree detail dialog |
-| `assets/banner.png` | 1600×900 (16:9) | Repository README banner |
 | `assets/social-preview.png` | 1280×640 (2:1) | GitHub social preview |
 
 The registry renders card media in a `16 / 10` frame, and the first image in `media` is the card
-thumbnail. Keep screenshots at 16:10.
+thumbnail. Keep every `media` image at 16:10. `assets/preview.png` follows the layout of the other
+dutchakdev plugin previews (eyebrow, two-line headline with one accent word, a three-step flow, the
+Paseo version pill) and shows the real `screenshot-caches.png`, so regenerate the screenshots first.
 
 ## Regenerate
 
@@ -29,15 +31,17 @@ for s in overview caches worktrees; do
     "file://$PWD/design/mockup.html?screen=$s"
 done
 
-# banner and social preview
+# listing preview (2x)
 chromium --headless=new --no-sandbox --disable-gpu --hide-scrollbars \
-  --force-device-scale-factor=1 --window-size=1600,900 \
-  --screenshot="assets/banner.png" "file://$PWD/design/banner.html"
+  --default-background-color=00000000 --force-device-scale-factor=2 --window-size=1200,750 \
+  --screenshot="assets/preview.png" "file://$PWD/design/preview.html"
+
+# social preview
 chromium --headless=new --no-sandbox --disable-gpu --hide-scrollbars \
   --force-device-scale-factor=1 --window-size=1280,640 \
   --screenshot="assets/social-preview.png" "file://$PWD/design/social.html"
 ```
 
-`design/social.html` is `banner.html` with `class="social"` on the body; the CSS compacts the
-layout for the 2:1 frame. If you edit the banner, copy the change into `social.html` or regenerate
-it from the banner with the `social` class.
+`design/social.html` is `design/banner.html` with `class="social"` on the body; the CSS compacts
+the layout for the 2:1 frame. `banner.html` is kept only as the source of the social preview. If you
+edit it, copy the change into `social.html`.

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!--
+  Listing preview: the first image in `media`, so the registry card thumbnail and the README hero.
+  1200×750 (16:10, the frame the registry renders cards in), rendered at 2x. The layout follows the
+  previews of the other dutchakdev plugins; the right side is the real cache screenshot, cropped to the
+  plugin's content and running off the right edge.
+-->
+<style>
+  :root{
+    --bg:#131516; --fg:#f2f3f5; --muted:#8e939a; --dim:#5d6268; --label:#626a70;
+    --chip:#1d1f24; --chipLine:#2c2f37; --arrow:#4b4f58;
+    --teal:#8de3d0; --tealDeep:#5cc9b0; --tealBg:#16262a; --tealLine:#2b5a52;
+    --green:#7fd1a0;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;width:1200px;height:750px;overflow:hidden;background:transparent}
+  body{font-family:"Noto Sans",system-ui,sans-serif;color:var(--fg);-webkit-font-smoothing:antialiased}
+  .frame{position:absolute;inset:0;border-radius:18px;overflow:hidden;background:var(--bg)}
+  .dots{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1.2px);
+    background-size:22px 22px;background-position:2px 2px}
+  .glow{position:absolute;width:1100px;height:1100px;left:480px;top:-280px;border-radius:50%;
+    background:radial-gradient(circle,rgba(92,201,176,.20),rgba(92,201,176,.06) 42%,transparent 66%)}
+  .mono{font-family:"JetBrainsMono NF","JetBrainsMono Nerd Font","Noto Sans Mono",ui-monospace,monospace}
+
+  .left{position:absolute;left:64px;top:0;bottom:0;width:470px;display:flex;flex-direction:column;justify-content:center}
+  .eyebrow{font-size:13.5px;font-weight:600;letter-spacing:.14em;color:var(--label)}
+  h1{margin:26px 0 0;font-size:58px;line-height:1.12;font-weight:700;letter-spacing:-.025em}
+  h1 em{font-style:normal;background:linear-gradient(135deg,#a8f0de,#5cc9b0);-webkit-background-clip:text;color:transparent}
+  .sub{margin-top:22px;font-size:19px;line-height:1.5;color:var(--muted)}
+
+  .flow{display:flex;align-items:center;gap:8px;margin-top:40px;font-size:13px}
+  .chip{height:36px;padding:0 12px;display:flex;align-items:center;border-radius:9px;background:var(--chip);
+    border:1px solid var(--chipLine);color:#c9ccd3;white-space:nowrap}
+  .chip.on{background:var(--tealBg);border-color:var(--tealLine);color:var(--teal)}
+  .arrow{width:22px;height:10px;flex:none}
+  .caption{margin-top:14px;font-size:13px;color:var(--dim)}
+
+  .meta{display:flex;align-items:center;gap:16px;margin-top:52px}
+  .pill{height:36px;padding:0 16px;display:flex;align-items:center;gap:10px;border-radius:18px;border:1px solid var(--tealLine);
+    color:var(--teal);font-size:15px;font-weight:600}
+  .pill i{width:9px;height:9px;border-radius:50%;background:var(--tealDeep)}
+  .meta span{font-size:15px;color:var(--dim)}
+
+  /* right: the real screenshot in a window that runs off the frame */
+  .shot{position:absolute;left:592px;top:88px;width:700px;height:620px;border-radius:16px;overflow:hidden;
+    border:1px solid #2e3139;background:#171717;box-shadow:0 40px 100px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.4)}
+  .shot img{position:absolute;width:1060px;left:-94px;top:-42px;display:block}
+
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="dots"></div>
+  <div class="glow"></div>
+
+  <div class="left">
+    <div class="eyebrow">MACHINE CLEANER · PASEO PLUGIN</div>
+    <h1>Free the disk,<br>keep the <em>work</em>.</h1>
+    <div class="sub">Orphaned worktrees, developer caches and large files Paseo leaves behind. Every row says why it was found and what you would lose.</div>
+
+    <div class="flow mono">
+      <div class="chip">35.4 GB found</div>
+      <svg class="arrow" viewBox="0 0 26 10"><path d="M0 5h20" stroke="#4b4f58" stroke-width="1.5"/><path d="M26 5l-6-4v8z" fill="#4b4f58"/></svg>
+      <div class="chip on">review &amp; clean</div>
+      <svg class="arrow" viewBox="0 0 26 10"><path d="M0 5h20" stroke="#4b4f58" stroke-width="1.5"/><path d="M26 5l-6-4v8z" fill="#4b4f58"/></svg>
+      <div class="chip">18.9 GB freed</div>
+    </div>
+    <div class="caption mono">unpushed work never pre-selected · files go to the Trash</div>
+
+    <div class="meta">
+      <div class="pill"><i></i>Paseo 0.20+</div>
+      <span>macOS · Linux · Windows</span>
+    </div>
+  </div>
+
+  <div class="shot"><img src="../assets/screenshot-caches.png" alt=""></div>
+
+</div>
+</body>
+</html>

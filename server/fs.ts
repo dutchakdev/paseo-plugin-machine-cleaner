@@ -90,7 +90,7 @@ export function isInside(child: string, parent: string): boolean {
   const normalizedChild = comparablePath(child);
   return (
     normalizedChild === normalizedParent ||
-    normalizedChild.startsWith(normalizedParent + sep)
+    normalizedChild.startsWith(normalizedParent.endsWith(sep) ? normalizedParent : normalizedParent + sep)
   );
 }
 

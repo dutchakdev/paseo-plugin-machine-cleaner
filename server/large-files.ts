@@ -2,7 +2,7 @@ import { lstat, opendir } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import type { Artifact, ArtifactFact } from "../shared/cleanup";
 import { fact, isoFrom, modifiedFact } from "./facts";
-import { errorMessage, expandHome, safeStat } from "./fs";
+import { errorMessage, expandHome, isInside, safeStat } from "./fs";
 
 interface LargeFileScan {
   artifacts: Artifact[];
@@ -57,6 +57,7 @@ export async function collectLargeFiles(
   roots: readonly string[],
   thresholdBytes: number,
   now: number,
+  excludedPaths: readonly string[] = [],
 ): Promise<LargeFileScan> {
   const visited: string[] = [];
   const warnings: string[] = [];
@@ -66,13 +67,15 @@ export async function collectLargeFiles(
   const seenRoots = new Set<string>();
   const globalDeadline = Date.now() + 22_000;
 
+  const excluded = (path: string) => excludedPaths.some((parent) => isInside(path, parent));
+
   for (const rawRoot of roots) {
     if (Date.now() > globalDeadline) {
       truncated = true;
       break;
     }
     const root = expandHome(rawRoot);
-    if (seenRoots.has(root)) continue;
+    if (excluded(root) || seenRoots.has(root)) continue;
     seenRoots.add(root);
     const info = await safeStat(root);
     if (!info) continue;
@@ -111,7 +114,7 @@ export async function collectLargeFiles(
           break;
         }
         const child = join(directory, entry.name);
-        if (entry.isSymbolicLink()) continue;
+        if (excluded(child) || entry.isSymbolicLink()) continue;
         if (entry.isDirectory()) {
           if (entry.name.startsWith(".") || LARGE_FILE_SKIP_DIRS.has(entry.name)) continue;
           stack.push(child);

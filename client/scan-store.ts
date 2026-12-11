@@ -407,6 +407,7 @@ export async function cleanSelected() {
     } catch (error) {
       results.push({ id: item.id, ok: false, bytes: 0, trashed: false, message: errorText(error) });
     }
+    if (token !== currentToken) return;
     set({ lastRun: { freedBytes: freed, trashedBytes: trashed, results: [...results] } });
   }
 

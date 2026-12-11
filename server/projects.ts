@@ -1,9 +1,9 @@
 import { readdir } from "node:fs/promises";
-import { basename, dirname, join, resolve, sep } from "node:path";
+import { basename, dirname, join } from "node:path";
 import type { Artifact, ArtifactFact } from "../shared/cleanup";
 import { formatWhen } from "../shared/format";
 import { fact, firstTimestamp, isoFrom, modifiedFact, truncate } from "./facts";
-import { dirSize, errorMessage, exists, expandHome, mapLimit, MAX_CONCURRENCY, realpathOr, run, safeStat, subdirectories } from "./fs";
+import { dirSize, errorMessage, exists, expandHome, isInside, mapLimit, MAX_CONCURRENCY, realpathOr, run, safeStat, subdirectories } from "./fs";
 import { inspectWorktree, worktreeRisk } from "./git";
 import type { CleanerPaseo } from "./options";
 
@@ -23,7 +23,7 @@ export interface WorkspaceLike {
   lastUserMessageAt?: string | null;
 }
 
-function workspaceDirectory(workspace: WorkspaceLike): string | null {
+export function workspaceDirectory(workspace: WorkspaceLike): string | null {
   const directory =
     typeof workspace.workspaceDirectory === "string" && workspace.workspaceDirectory.length > 0
       ? workspace.workspaceDirectory
@@ -90,11 +90,9 @@ export async function collectReferencedDirectories(paseo: CleanerPaseo | null): 
   return { directories, complete, warning: warnings.length > 0 ? warnings.join(" ") : null };
 }
 
-function isReferenced(candidate: string, referenced: Set<string>): boolean {
-  const resolvedCandidate = resolve(candidate);
+export function isReferenced(candidate: string, referenced: Set<string>): boolean {
   for (const directory of referenced) {
-    if (resolvedCandidate === directory) return true;
-    if (resolvedCandidate.startsWith(directory + sep)) return true;
+    if (isInside(candidate, directory) || isInside(directory, candidate)) return true;
   }
   return false;
 }

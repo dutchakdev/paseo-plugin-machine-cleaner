@@ -9,7 +9,7 @@ import { cleanArtifact } from "../server/clean";
 import { isRebuildableIgnored } from "../server/git";
 import { collectLargeFiles } from "../server/large-files";
 import { type CleanerPaseo, DEFAULT_SCAN_OPTIONS, type ScanOptions } from "../server/options";
-import { missingVolumeReason } from "../server/projects";
+import { collectBrokenWorkspaces, missingVolumeReason } from "../server/projects";
 import { performScan } from "../server/scan";
 
 const ENV_KEYS = [
@@ -76,7 +76,7 @@ async function scanFor(path: string): Promise<Artifact> {
 }
 
 function clean(item: Artifact, expectedRisk: Artifact["risk"] = item.risk, scanOptions = options) {
-  return cleanArtifact(item, paseo, scanOptions, root, home, expectedRisk);
+  return cleanArtifact(item, paseo, async () => scanOptions, root, home, expectedRisk);
 }
 
 beforeAll(async () => {
@@ -140,6 +140,25 @@ describe("isRebuildableIgnored", () => {
 });
 
 describe("worktree cleanup", () => {
+  it("keeps a worktree when an agent starts using a subdirectory after scanning", async () => {
+    const path = await addWorktree("-b", "active");
+    const item = await scanFor(path);
+    const active = { ...paseo, agents: { list: async () => ({ entries: [{ agent: { cwd: join(path, "src") } }] }) } };
+    const result = await cleanArtifact(item, active, async () => options, root, home, item.risk);
+    expect(result.ok).toBe(false);
+    expect(existsSync(path)).toBe(true);
+  });
+
+  it("reads exclusions when the queued item starts", async () => {
+    const path = await addWorktree("-b", "protected");
+    const item = await scanFor(path);
+    let current = options;
+    const pending = cleanArtifact(item, paseo, async () => current, root, home, item.risk);
+    current = { ...options, excludedPaths: [path] };
+    expect(await pending).toMatchObject({ ok: false, message: "Path is excluded in Settings." });
+    expect(existsSync(path)).toBe(true);
+  });
+
   it("removes a clean worktree on a branch and keeps the branch", async () => {
     const path = await addWorktree("-b", "feature");
     const item = await scanFor(path);
@@ -279,6 +298,24 @@ describe("cleanup queue", () => {
   });
 });
 
+describe("workspace cleanup", () => {
+  it.each(["restored", "relocated", "missing"])("rechecks a %s workspace before archiving", async (state) => {
+    const path = join(home, "workspace");
+    const workspace = { id: "project", workspaceDirectory: path };
+    let archived = false;
+    const sdk = { ...paseo, workspaces: {
+      list: async () => ({ entries: [workspace] }),
+      ref: () => ({ archive: async () => { archived = true; return { error: null }; } }),
+    } };
+    const [item] = await collectBrokenWorkspaces(sdk);
+    if (state === "restored") await mkdir(path);
+    if (state === "relocated") workspace.workspaceDirectory = join(home, "elsewhere");
+    const result = await cleanArtifact(item!, sdk, async () => options, root, home, item!.risk);
+    expect(result.ok).toBe(state === "missing");
+    expect(archived).toBe(state === "missing");
+  });
+});
+
 describe("missingVolumeReason", () => {
   it("treats a folder with a living parent as deleted", async () => {
     expect(await missingVolumeReason(join(base, "deleted-project"))).toBeNull();
@@ -297,6 +334,16 @@ describe("missingVolumeReason", () => {
 });
 
 describe("large-file cleanup", () => {
+  it("skips excluded subtrees before ranking large files", async () => {
+    const excluded = join(home, "private");
+    await mkdir(excluded);
+    for (let i = 0; i < 200; i++) await writeFile(join(excluded, String(i)), "larger");
+    const visible = join(home, "visible");
+    await writeFile(visible, "x");
+    const result = await collectLargeFiles([home, excluded], 1, Date.now(), [excluded]);
+    expect(result.artifacts.map((item) => item.path)).toEqual([visible]);
+  });
+
   it.skipIf(process.platform === "win32")("moves a file inside a configured root to the Trash and refuses one outside", async () => {
     const downloads = join(base, `downloads-${Date.now()}`);
     await mkdir(downloads);

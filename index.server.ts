@@ -7,7 +7,7 @@ import { collectLargeFiles } from "./server/large-files";
 import { paseoHome, readConfig, type ScanOptions, scanOptionsFromSettings, worktreesRoot } from "./server/options";
 import { buildCacheGroup, buildLargeFilesGroup, measureArtifacts, performScan } from "./server/scan";
 import { cachesRpc, cleanItemRpc, largeFilesRpc, measureRpc, scanRpc } from "./shared/cleanup";
-import { cleanerSettings, DEFAULT_CLEANER_SETTINGS } from "./shared/settings";
+import { cleanerSettings } from "./shared/settings";
 
 const PLAN_TTL_MS = 12 * 60 * 60 * 1000;
 const MAX_PLANS = 20;
@@ -15,7 +15,6 @@ const MAX_PLANS = 20;
 interface Plan {
   createdAt: number;
   artifacts: Map<string, Artifact>;
-  options: ScanOptions;
   home: string;
   root: string;
 }
@@ -26,7 +25,8 @@ export default function contribute(server: PluginServerContext) {
 
   const readScanOptions = async (): Promise<ScanOptions> => {
     const state = await settings.read();
-    return scanOptionsFromSettings(state.status === "ready" ? state.values : DEFAULT_CLEANER_SETTINGS);
+    if (state.status !== "ready") throw new Error("Host settings are unavailable. Try again when settings are ready.");
+    return scanOptionsFromSettings(state.values);
   };
 
   const prunePlans = () => {
@@ -41,14 +41,14 @@ export default function contribute(server: PluginServerContext) {
     }
   };
 
-  const ensurePlan = async (token: string, options: ScanOptions): Promise<Plan> => {
+  const ensurePlan = async (token: string): Promise<Plan> => {
     prunePlans();
     const existing = plans.get(token);
     if (existing) return existing;
     const home = paseoHome();
     const config = await readConfig(home);
     const root = (await worktreesRoot(home, config)) || home;
-    const plan: Plan = { createdAt: Date.now(), artifacts: new Map(), options, home, root };
+    const plan: Plan = { createdAt: Date.now(), artifacts: new Map(), home, root };
     plans.set(token, plan);
     return plan;
   };
@@ -72,9 +72,8 @@ export default function contribute(server: PluginServerContext) {
   server.handle(scanRpc, async (input, { paseo }) => {
     const options = await readScanOptions();
     const result = await performScan(paseo, options);
-    const plan = await ensurePlan(input.token, options);
+    const plan = await ensurePlan(input.token);
     plan.artifacts.clear();
-    plan.options = options;
     addGroups(plan, result.groups);
     console.log(
       `[machine-cleaner] scan token=${input.token} duration=${result.durationMs}ms groups=${result.groups.length} items=${result.groups.reduce((sum, group) => sum + group.items.length, 0)} partial=${result.partial}`,
@@ -98,7 +97,7 @@ export default function contribute(server: PluginServerContext) {
       (item) => !isExcluded(item.path, options.excludedPaths),
     );
     const group = buildCacheGroup(items);
-    const plan = await ensurePlan(input.token, options);
+    const plan = await ensurePlan(input.token);
     if (group) addGroups(plan, [group]);
     console.log(
       `[machine-cleaner] caches token=${input.token} duration=${Date.now() - startedAt}ms items=${group?.items.length ?? 0} warnings=${warnings.length}`,
@@ -118,12 +117,13 @@ export default function contribute(server: PluginServerContext) {
       options.largeFileRoots,
       options.largeFileThresholdBytes,
       startedAt,
+      options.excludedPaths,
     );
     const group = buildLargeFilesGroup(
-      result.artifacts.filter((item) => !isExcluded(item.path, options.excludedPaths)),
+      result.artifacts,
       options.largeFileThresholdBytes,
     );
-    const plan = await ensurePlan(input.token, options);
+    const plan = await ensurePlan(input.token);
     if (group) addGroups(plan, [group]);
     console.log(
       `[machine-cleaner] largefiles token=${input.token} duration=${Date.now() - startedAt}ms items=${group?.items.length ?? 0} roots=${result.roots.length} truncated=${result.truncated}`,
@@ -171,7 +171,7 @@ export default function contribute(server: PluginServerContext) {
     const result = await cleanArtifact(
       item,
       paseo,
-      plan.options,
+      readScanOptions,
       plan.root,
       plan.home,
       input.expectedRisk,

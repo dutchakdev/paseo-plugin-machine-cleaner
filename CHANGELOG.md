@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Each queued cleanup reads the current host settings before acting, so newly excluded paths and changes to large-file roots take effect.
+- Cleanup rechecks workspace and agent references before removing worktree folders. Archiving a broken workspace now checks that its path and drive status still match the scan.
+- Switching hosts during cleanup keeps late results from changing the new host's screen.
+- Large-file scans skip excluded folders before choosing the 200 largest files.
+- Cleanup confirmation shows estimated space freed immediately, bytes going to the Trash, and the number of selected items with unknown sizes separately.
+
 ## 1.1.1 - 2026-12-11
 
 ### Changed

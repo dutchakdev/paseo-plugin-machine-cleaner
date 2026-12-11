@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Artifact, CleanupGroup, ScanPart, ScanResult } from "../shared/cleanup";
 import {
+  cleanSelected,
   configure,
   ensureHost,
   getSnapshot,
@@ -110,4 +111,29 @@ describe("deep scan", () => {
     expect(result?.groups.map((entry) => entry.id)).toContain("caches");
     expect([...selected].sort()).toEqual(["b"]);
   });
+});
+
+it.each([true, false])("ignores a previous host's cleanup response (success: %s)", async (success) => {
+  ensureHost("first");
+  const reply = deferred<void>();
+  const scanItems = async () => scan([group("junk", [item("shared-id", true)])]);
+  configure({
+    scan: scanItems,
+    caches: async () => { throw new Error("unused"); },
+    largeFiles: async () => { throw new Error("unused"); },
+    measure: async () => ({ items: [] }),
+    cleanItem: async ({ id }) => {
+      await reply.promise;
+      if (!success) throw new Error("old host disconnected");
+      return { id, ok: true, bytes: 10, trashed: false, message: null };
+    },
+  });
+  await startScan("quick");
+  const cleaning = cleanSelected();
+  ensureHost("second");
+  await startScan("quick");
+  const before = getSnapshot();
+  reply.resolve();
+  await cleaning;
+  expect(getSnapshot()).toBe(before);
 });

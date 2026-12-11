@@ -5,6 +5,7 @@ import type { Artifact, CleanItemResult } from "../shared/cleanup";
 import { expandHome, hasSymlinkBelow, isExcluded, isInside, realpathOr, run } from "./fs";
 import { inspectWorktree, worktreeRisk } from "./git";
 import type { CleanerPaseo, ScanOptions } from "./options";
+import { collectReferencedDirectories, isReferenced, missingVolumeReason, workspaceDirectory, type WorkspaceLike } from "./projects";
 import { moveToTrash } from "./trash";
 
 async function exists(path: string): Promise<boolean> {
@@ -187,6 +188,20 @@ async function archiveWorkspace(item: Artifact, paseo: CleanerPaseo | null): Pro
   const workspaceId = item.meta.workspaceId;
   if (!paseo) return { bytes: 0, message: "Paseo SDK is unavailable" };
   if (!workspaceId) return { bytes: 0, message: "Missing workspace id" };
+  const { entries } = await paseo.workspaces.list({ includeBackground: true });
+  const current = (entries as WorkspaceLike[]).find((entry) => entry.id === workspaceId);
+  if (!item.path || !current || workspaceDirectory(current) !== item.path) {
+    return { bytes: 0, message: "Workspace changed since the scan; rescan before archiving." };
+  }
+  try {
+    await stat(item.path);
+    return { bytes: 0, message: "Workspace directory is available again." };
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  }
+  if ((await missingVolumeReason(item.path) ? "review" : "safe") !== item.risk) {
+    return { bytes: 0, message: "Workspace drive status changed; rescan before archiving." };
+  }
   const result = await paseo.workspaces.ref(workspaceId).archive();
   if (result.error) return { bytes: 0, message: result.error };
   return { bytes: 0, message: null };
@@ -225,12 +240,12 @@ let queue: Promise<unknown> = Promise.resolve();
 export function cleanArtifact(
   item: Artifact,
   paseo: CleanerPaseo | null,
-  options: ScanOptions,
+  readOptions: () => Promise<ScanOptions>,
   root: string,
   home: string,
   expectedRisk: Artifact["risk"],
 ): Promise<CleanItemResult> {
-  const next = queue.then(() => cleanArtifactNow(item, paseo, options, root, home, expectedRisk));
+  const next = queue.then(() => cleanArtifactNow(item, paseo, readOptions, root, home, expectedRisk));
   queue = next.catch(() => undefined);
   return next;
 }
@@ -238,12 +253,13 @@ export function cleanArtifact(
 async function cleanArtifactNow(
   item: Artifact,
   paseo: CleanerPaseo | null,
-  options: ScanOptions,
+  readOptions: () => Promise<ScanOptions>,
   root: string,
   home: string,
   expectedRisk: Artifact["risk"],
 ): Promise<CleanItemResult> {
   try {
+    const options = await readOptions();
     if (ON_DISK_KINDS.has(item.kind) && item.path && !(await existsNoFollow(item.path))) {
       // Another client or the user removed it after the scan: nothing to do, and nothing freed.
       if (item.kind === "worktree" && item.meta.repo) {
@@ -307,6 +323,14 @@ async function cleanArtifactNow(
       item.meta.commitsAhead = String(fresh.commitsAhead);
       item.meta.unreachableCommits = String(fresh.unreachableCommits);
       item.meta.ignoredFiles = String(fresh.ignoredFiles);
+    }
+
+    if ((item.kind === "worktree" || item.kind === "directory") && item.path) {
+      const references = await collectReferencedDirectories(paseo);
+      if (!references.complete || isReferenced(await realpathOr(item.path), references.directories)) {
+        return { id: item.id, ok: false, bytes: 0, trashed: false,
+          message: references.warning ?? "An active workspace or agent references this folder." };
+      }
     }
 
     let outcome: RemovalOutcome;

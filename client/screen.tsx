@@ -598,6 +598,10 @@ export function CleanerScreen({ theme, layout, host }: PluginScreenProps) {
     () => selectedItems.reduce((sum, item) => sum + (item.bytesKnown ? item.bytes : 0), 0),
     [selectedItems],
   );
+  const trashBytes = selectedItems.reduce(
+    (sum, item) => sum + (item.kind === "large-file" && item.bytesKnown ? item.bytes : 0), 0,
+  );
+  const unknownCount = selectedItems.filter((item) => !item.bytesKnown).length;
   const destructiveItems = useMemo(
     () => selectedItems.filter((item) => item.risk === "destructive"),
     [selectedItems],
@@ -1256,9 +1260,10 @@ export function CleanerScreen({ theme, layout, host }: PluginScreenProps) {
       >
         <Modal.Content>
           <Text style={{ color: colors.foreground, fontSize: 14, lineHeight: 20 }}>
-            Remove {selectedItems.length} item{selectedItems.length === 1 ? "" : "s"} and free{" "}
-            {selectedItems.some((item) => item.meta.sharedWithProjects === "1") ? "up to " : ""}
-            {formatBytes(selectedBytes)}?
+            Clean {selectedItems.length} item{selectedItems.length === 1 ? "" : "s"}?
+            {"\n"}Estimated space freed now{unknownCount > 0 ? " (measured items only)" : ""}: up to {formatBytes(selectedBytes - trashBytes)}.
+            {trashBytes > 0 ? `\nMoved to Trash: ${formatBytes(trashBytes)}.` : ""}
+            {unknownCount > 0 ? `\nSize unknown for ${unknownCount} selected item${unknownCount === 1 ? "" : "s"}.` : ""}
           </Text>
           {selectedItems.some((item) => item.meta.sharedWithProjects === "1") ? (
             <Text style={{ color: colors.foregroundMuted, fontSize: 12.5, lineHeight: 18 }}>

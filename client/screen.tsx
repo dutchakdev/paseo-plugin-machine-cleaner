@@ -1,6 +1,6 @@
 import type { PluginScreenProps } from "@getpaseo/plugin/client";
 import { useRpc } from "@getpaseo/plugin/client";
-import { Icon, Modal, useToast } from "@getpaseo/plugin/client/ui";
+import { ExternalLink, Icon, Modal, useToast } from "@getpaseo/plugin/client/ui";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import type { Artifact, ArtifactFact, CleanupGroup } from "../shared/cleanup";
@@ -1094,6 +1094,19 @@ export function CleanerScreen({ theme, layout, host }: PluginScreenProps) {
               </Text>
             </View>
           </>
+        ) : null}
+        {tab === "overview" ? (
+          <View style={{ alignSelf: "flex-start" }}>
+            <ExternalLink
+              href="https://github.com/dutchakdev/paseo-plugin-machine-cleaner"
+              accessibilityLabel="Star Machine Cleaner on GitHub"
+              onError={() => toast.error("Could not open GitHub")}
+            >
+              <Text style={{ color: colors.accent, fontSize: 13, textDecorationLine: "underline" }}>
+                Star Machine Cleaner on GitHub
+              </Text>
+            </ExternalLink>
+          </View>
         ) : null}
       </ScrollView>
 

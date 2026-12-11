@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- The Overview tab links to the Machine Cleaner repository so users can star it on GitHub.
+
 ## 1.1.2 - 2026-12-11
 
 ### Fixed

@@ -13,9 +13,9 @@ and a generic `studio-mac` host; no user paths, hostnames or private files appea
 | `assets/social-preview.png` | 1280×640 (2:1) | GitHub social preview |
 
 The registry renders card media in a `16 / 10` frame, and the first image in `media` is the card
-thumbnail. Keep every `media` image at 16:10. `assets/preview.png` follows the layout of the other
-dutchakdev plugin previews (eyebrow, two-line headline with one accent word, a three-step flow, the
-Paseo version pill) and shows the real `screenshot-caches.png`, so regenerate the screenshots first.
+thumbnail. Keep every `media` image at 16:10. `assets/preview.png` follows the palette and layout of the other
+dutchakdev plugin previews (violet glow on a dotted ground, eyebrow, two-line headline with one
+accent word, a three-step flow, the Paseo version pill) and shows the real `screenshot-caches.png`, so regenerate the screenshots first.
 
 ## Regenerate
 

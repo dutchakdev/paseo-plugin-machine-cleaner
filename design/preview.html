@@ -4,51 +4,58 @@
 <meta charset="utf-8">
 <!--
   Listing preview: the first image in `media`, so the registry card thumbnail and the README hero.
-  1200×750 (16:10, the frame the registry renders cards in), rendered at 2x. The layout follows the
-  previews of the other dutchakdev plugins; the right side is the real cache screenshot, cropped to the
-  plugin's content and running off the right edge.
+  1200×750 (16:10, the frame the registry renders cards in), rendered at 2x. Palette, type and layout
+  match the previews of the other dutchakdev plugins (secure-input, account-switcher); the card on the
+  right holds the real cache screenshot, cropped to the plugin's content.
 -->
 <style>
   :root{
     --bg:#131516; --fg:#f2f3f5; --muted:#8e939a; --dim:#5d6268; --label:#626a70;
     --chip:#1d1f24; --chipLine:#2c2f37; --arrow:#4b4f58;
-    --teal:#8de3d0; --tealDeep:#5cc9b0; --tealBg:#16262a; --tealLine:#2b5a52;
+    --violet:#8b74ff; --violetText:#b9a6ff; --violetBg:#211d33; --violetLine:#3b3266;
     --green:#7fd1a0;
   }
   *{box-sizing:border-box}
   html,body{margin:0;width:1200px;height:750px;overflow:hidden;background:transparent}
-  body{font-family:"Noto Sans",system-ui,sans-serif;color:var(--fg);-webkit-font-smoothing:antialiased}
+  body{font-family:"Adwaita Sans","Inter",system-ui,sans-serif;color:var(--fg);-webkit-font-smoothing:antialiased}
+  .mono{font-family:"JetBrainsMono NF","JetBrainsMono Nerd Font",ui-monospace,monospace}
   .frame{position:absolute;inset:0;border-radius:18px;overflow:hidden;background:var(--bg)}
-  .dots{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1.2px);
-    background-size:22px 22px;background-position:2px 2px}
-  .glow{position:absolute;width:1100px;height:1100px;left:480px;top:-280px;border-radius:50%;
-    background:radial-gradient(circle,rgba(92,201,176,.20),rgba(92,201,176,.06) 42%,transparent 66%)}
-  .mono{font-family:"JetBrainsMono NF","JetBrainsMono Nerd Font","Noto Sans Mono",ui-monospace,monospace}
+  .dots{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1.3px);
+    background-size:22px 22px;background-position:3px 3px}
+  .glow{position:absolute;inset:0;
+    background:radial-gradient(ellipse 62% 70% at 76% 44%,rgba(108,85,240,.38),rgba(58,45,134,.13) 55%,rgba(19,21,22,0) 100%)}
 
-  .left{position:absolute;left:64px;top:0;bottom:0;width:470px;display:flex;flex-direction:column;justify-content:center}
-  .eyebrow{font-size:13.5px;font-weight:600;letter-spacing:.14em;color:var(--label)}
-  h1{margin:26px 0 0;font-size:58px;line-height:1.12;font-weight:700;letter-spacing:-.025em}
-  h1 em{font-style:normal;background:linear-gradient(135deg,#a8f0de,#5cc9b0);-webkit-background-clip:text;color:transparent}
-  .sub{margin-top:22px;font-size:19px;line-height:1.5;color:var(--muted)}
+  .left{position:absolute;left:62px;top:0;bottom:0;width:500px;display:flex;flex-direction:column;justify-content:center}
+  .eyebrow{font-size:14px;font-weight:600;letter-spacing:.15em;color:var(--label)}
+  h1{margin:30px 0 0;font-size:54px;line-height:1.13;font-weight:700;letter-spacing:-.03em}
+  h1 em{font-style:normal;background:linear-gradient(135deg,#a08cff,#7a62f2);-webkit-background-clip:text;color:transparent}
+  .sub{margin-top:26px;font-size:19px;line-height:1.5;color:var(--muted)}
 
-  .flow{display:flex;align-items:center;gap:8px;margin-top:40px;font-size:13px}
-  .chip{height:36px;padding:0 12px;display:flex;align-items:center;border-radius:9px;background:var(--chip);
+  .flow{display:flex;align-items:center;gap:8px;margin-top:44px;font-size:14px}
+  .chip{height:38px;padding:0 14px;display:flex;align-items:center;border-radius:9px;background:var(--chip);
     border:1px solid var(--chipLine);color:#c9ccd3;white-space:nowrap}
-  .chip.on{background:var(--tealBg);border-color:var(--tealLine);color:var(--teal)}
+  .chip.on{background:var(--violetBg);border-color:var(--violetLine);color:var(--violetText)}
   .arrow{width:22px;height:10px;flex:none}
-  .caption{margin-top:14px;font-size:13px;color:var(--dim)}
+  .caption{margin-top:16px;font-size:13.5px;color:var(--dim)}
 
-  .meta{display:flex;align-items:center;gap:16px;margin-top:52px}
-  .pill{height:36px;padding:0 16px;display:flex;align-items:center;gap:10px;border-radius:18px;border:1px solid var(--tealLine);
-    color:var(--teal);font-size:15px;font-weight:600}
-  .pill i{width:9px;height:9px;border-radius:50%;background:var(--tealDeep)}
-  .meta span{font-size:15px;color:var(--dim)}
+  .meta{display:flex;align-items:center;gap:18px;margin-top:56px}
+  .pill{height:38px;padding:0 18px;display:flex;align-items:center;gap:11px;border-radius:19px;border:1px solid var(--violetLine);
+    color:var(--violetText);font-size:16px;font-weight:600}
+  .pill i{width:9px;height:9px;border-radius:50%;background:var(--violet)}
+  .meta span{font-size:16px;color:var(--dim)}
 
-  /* right: the real screenshot in a window that runs off the frame */
-  .shot{position:absolute;left:592px;top:88px;width:700px;height:620px;border-radius:16px;overflow:hidden;
-    border:1px solid #2e3139;background:#171717;box-shadow:0 40px 100px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.4)}
-  .shot img{position:absolute;width:1060px;left:-94px;top:-42px;display:block}
+  /* right: the real screenshot in a card, like the dialogs of the other previews */
+  .card{position:absolute;left:600px;top:74px;width:546px;height:520px;border-radius:18px;overflow:hidden;
+    border:1px solid #2e3139;background:#171717;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+  .card img{position:absolute;width:960px;left:-96px;top:-48px;display:block}
+  .card::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(90deg,rgba(23,23,23,0) 84%,rgba(23,23,23,.95) 100%),
+               linear-gradient(180deg,rgba(23,23,23,0) 82%,rgba(23,23,23,.95) 100%)}
 
+  .done{position:absolute;left:600px;top:614px;width:546px;height:56px;padding:0 20px;display:flex;align-items:center;gap:14px;
+    border-radius:14px;background:#15201a;border:1px solid #243a2c;color:var(--green);font-size:15.5px}
+  .done svg{width:22px;height:22px;flex:none}
+  .done b{font-weight:400;color:#4f7a5f}
 </style>
 </head>
 <body>
@@ -63,9 +70,9 @@
 
     <div class="flow mono">
       <div class="chip">35.4 GB found</div>
-      <svg class="arrow" viewBox="0 0 26 10"><path d="M0 5h20" stroke="#4b4f58" stroke-width="1.5"/><path d="M26 5l-6-4v8z" fill="#4b4f58"/></svg>
+      <svg class="arrow" viewBox="0 0 22 10"><path d="M0 5h16" stroke="#4b4f58" stroke-width="1.5"/><path d="M22 5l-6-4v8z" fill="#4b4f58"/></svg>
       <div class="chip on">review &amp; clean</div>
-      <svg class="arrow" viewBox="0 0 26 10"><path d="M0 5h20" stroke="#4b4f58" stroke-width="1.5"/><path d="M26 5l-6-4v8z" fill="#4b4f58"/></svg>
+      <svg class="arrow" viewBox="0 0 22 10"><path d="M0 5h16" stroke="#4b4f58" stroke-width="1.5"/><path d="M22 5l-6-4v8z" fill="#4b4f58"/></svg>
       <div class="chip">18.9 GB freed</div>
     </div>
     <div class="caption mono">unpushed work never pre-selected · files go to the Trash</div>
@@ -76,8 +83,12 @@
     </div>
   </div>
 
-  <div class="shot"><img src="../assets/screenshot-caches.png" alt=""></div>
+  <div class="card"><img src="../assets/screenshot-caches.png" alt=""></div>
 
+  <div class="done mono">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5.5c0 4.3-3 7.6-7 9.5-4-1.9-7-5.2-7-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.2-4.4"/></svg>
+    Freed 18.9 GB <b>·</b> 0 risky <b>·</b> 0 to review
+  </div>
 </div>
 </body>
 </html>

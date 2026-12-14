@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.4 - 2026-12-14
+
+### Changed
+
+- Respect the Paseo interface font size for findings, actions and confirmations.
+- Identify Roman Dutchak as the package author and link to the dutchakdev GitHub profile.
+
 ## 1.1.3 - 2026-12-11
 
 ### Added

@@ -5,6 +5,8 @@
 A [Paseo](https://paseo.sh) plugin that finds what fills the disk on the machine its daemon runs on,
 shows enough context to make a decision, and removes only what you approve.
 
+In Paseo 0.21 and later, adjust **Settings → Appearance → Interface** to resize labels, findings and confirmation text. Older clients keep the original sizes.
+
 Paseo keeps itself tidy most of the time. The gaps appear after crashes, interrupted updates,
 abandoned agents and deleted projects: worktree folders nothing references, workspaces whose
 directory is gone, a managed plugin copy that is no longer loaded, branches whose upstream vanished,

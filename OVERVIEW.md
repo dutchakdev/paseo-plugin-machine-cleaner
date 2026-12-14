@@ -9,6 +9,8 @@ used for months: an orphaned worktree after a crash, a workspace whose folder wa
 plugin copy that is no longer loaded, a branch whose upstream is gone, package-manager caches,
 Xcode DerivedData, and a few very large files that no single tool reports.
 
+On Paseo 0.21 and later, the screen follows the interface text size in Appearance.
+
 ## How it works
 
 Opening the screen starts a quick scan of Paseo state. It then continues automatically with the deep

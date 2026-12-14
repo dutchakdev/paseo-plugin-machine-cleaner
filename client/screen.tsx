@@ -1,8 +1,8 @@
 import type { PluginScreenProps } from "@getpaseo/plugin/client";
 import { useRpc } from "@getpaseo/plugin/client";
 import { ExternalLink, Icon, Modal, useToast } from "@getpaseo/plugin/client/ui";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { createContext, useContext, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { ActivityIndicator, Pressable, ScrollView, Text as NativeText, type TextProps, StyleSheet, TextInput, View } from "react-native";
 import type { Artifact, ArtifactFact, CleanupGroup } from "../shared/cleanup";
 import {
   cachesRpc,
@@ -517,7 +517,22 @@ function RiskRow({
   );
 }
 
-export function CleanerScreen({ theme, layout, host }: PluginScreenProps) {
+const FontScale = createContext(1);
+function Text({ style, ...props }: TextProps) {
+  const scale = useContext(FontScale);
+  const { fontSize, lineHeight } = StyleSheet.flatten(style) ?? {};
+  return <NativeText {...props} style={[style, fontSize ? { fontSize: fontSize * scale } : null,
+    lineHeight ? { lineHeight: lineHeight * scale } : null]} />;
+}
+
+export function CleanerScreen(props: PluginScreenProps) {
+  const theme = props.theme as PluginScreenProps["theme"] & { fontSize?: { base: number } };
+  return <FontScale.Provider value={(theme.fontSize?.base ?? 14) / 14}>
+    <CleanerContent {...props} />
+  </FontScale.Provider>;
+}
+
+function CleanerContent({ theme, layout, host }: PluginScreenProps) {
   const colors = theme.colors;
   const compact = layout.compact;
   const toast = useToast();

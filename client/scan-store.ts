@@ -10,7 +10,7 @@ import type {
 
 export type ScanMode = "quick" | "deep";
 export type Busy = "quick" | "deep" | "clean" | null;
-export type Phase = "quick" | "caches" | "large" | "measure" | "clean";
+export type Phase = "quick" | "filesAndCaches" | "caches" | "large" | "measure" | "clean";
 
 export interface Progress {
   current: number;
@@ -244,10 +244,15 @@ export function dismissError() {
 
 async function runDeep(token: string, base: ScanResult) {
   let state: ScanResult = { ...base, mode: "deep" };
-  set({ scan: state, phase: "caches" });
+  set({ scan: state, phase: "filesAndCaches" });
 
   // The user can pick items while the deep parts run; each update keeps those picks.
-  const publish = (groups: Array<CleanupGroup | null>, warnings: string[], extra: Partial<ScanResult>) => {
+  const publish = (
+    part: "caches" | "large",
+    groups: Array<CleanupGroup | null>,
+    warnings: string[],
+    extra: Partial<ScanResult>,
+  ) => {
     if (token !== currentToken) return;
     const before = state;
     state = mergeGroups(state, groups, {
@@ -255,24 +260,29 @@ async function runDeep(token: string, base: ScanResult) {
       warnings: [...state.warnings, ...warnings],
       partial: state.partial || (extra.partial ?? false),
     });
-    set({ scan: state, selected: mergeSelection(snapshot.selected, before, state) });
+    const remaining = part === "caches" ? "large" : "caches";
+    set({
+      scan: state,
+      phase: snapshot.phase === "filesAndCaches" ? remaining : null,
+      selected: mergeSelection(snapshot.selected, before, state),
+    });
   };
 
   const cachesPromise = rpc!
     .caches({ token })
-    .then((part) => publish([part.group], part.warnings, {}))
-    .catch((error) => publish([], [`Cache scan failed: ${errorText(error)}`], { partial: true }));
+    .then((part) => publish("caches", [part.group], part.warnings, {}))
+    .catch((error) => publish("caches", [], [`Cache scan failed: ${errorText(error)}`], { partial: true }));
 
   const largePromise = rpc!
     .largeFiles({ token })
     .then((part) => {
-      publish([part.group], part.warnings, {
+      publish("large", [part.group], part.warnings, {
         includeLargeFiles: true,
         scannedRoots: part.roots,
         partial: part.truncated,
       });
     })
-    .catch((error) => publish([], [`Large-file scan failed: ${errorText(error)}`], { partial: true }));
+    .catch((error) => publish("large", [], [`Large-file scan failed: ${errorText(error)}`], { partial: true }));
 
   await Promise.allSettled([cachesPromise, largePromise]);
   if (token !== currentToken) return;
@@ -291,7 +301,7 @@ async function runDeep(token: string, base: ScanResult) {
       progress: {
         current: index + 1,
         total: batches.length,
-        label: `Measuring sizes (${index + 1}/${batches.length})`,
+        label: "Measuring sizes",
       },
     });
     try {

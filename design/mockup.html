@@ -22,24 +22,28 @@
     border-radius:9px;padding:7px 11px;color:#d7d7d7;font-size:12.5px}
   .page{width:1280px;margin:22px auto 0;display:flex;flex-direction:column;gap:14px}
   .card{background:var(--surface);border:1px solid var(--border);border-radius:16px}
-  .hero{padding:22px 24px 20px}
-  .heroTop{display:flex;justify-content:space-between;gap:24px}
-  .eyebrow{font-size:11px;letter-spacing:.12em;font-weight:700;color:var(--muted)}
-  h1{font-size:34px;line-height:1.1;margin:4px 0 5px;letter-spacing:-.02em;font-weight:700}
-  .scanline{font-size:13px;color:var(--muted)}
-  .actions{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+  .hero{padding:18px;display:grid;grid-template-columns:1.55fr 1fr;gap:22px}
+  .heroTop{display:flex;justify-content:space-between;align-items:center}
+  h1{font-size:26px;line-height:1.15;margin:0 0 4px;letter-spacing:-.02em;font-weight:700}
+  .scanline{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+  .actions{display:flex;gap:8px}
   .btn{display:flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border-radius:10px;
     background:var(--surface2);border:1px solid #3b3b3b;color:var(--fg);font-size:13.5px;font-weight:600;white-space:nowrap}
   .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
   .btn.danger{background:var(--red);border-color:var(--red);color:#1b1111}
   .btn.ghost{background:transparent}
-  .selected{display:flex;align-items:flex-end;justify-content:space-between;margin-top:18px}
-  .label{font-size:11px;letter-spacing:.12em;font-weight:700;color:var(--muted)}
-  .big{font-size:42px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin-top:2px}
-  .sub{font-size:12.5px;color:var(--muted);margin-top:1px}
-  .warnpill{display:flex;align-items:center;gap:6px;color:var(--orange);font-size:12px}
-  .bar{height:7px;border-radius:4px;background:var(--surface3);margin-top:13px;overflow:hidden}
-  .bar>i{display:block;height:100%;width:7.2%;background:var(--teal);border-radius:4px}
+  .hero>div{display:grid;gap:7px}
+  .selected{border-left:1px solid var(--border);padding-left:22px}
+  .label{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600}
+  .label svg,.cat svg{color:var(--muted)}
+  .big{font-size:28px;font-weight:700;line-height:1.15;color:var(--fg);font-variant-numeric:tabular-nums}
+  .sub{display:flex;align-items:baseline;gap:8px;color:var(--muted);font-size:12px}
+  .sub .last{margin-left:auto}
+  .bar{display:flex;height:9px;border-radius:5px;background:var(--surface3);overflow:hidden}
+  .bar>i{height:100%;background:var(--muted)}
+  .bar .reserved{opacity:.5}
+  .star{color:var(--teal);font-size:13px;text-decoration:underline}
+  .overview{width:900px;zoom:1.43;margin-top:24px}
   .tabs{display:flex;gap:3px;background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:4px;align-self:flex-start}
   .tab{height:32px;padding:0 15px;border-radius:8px;display:flex;align-items:center;font-size:13px;font-weight:600;color:var(--muted)}
   .tab.on{background:var(--surface3);color:var(--fg)}
@@ -48,15 +52,17 @@
   .catTop{display:flex;align-items:center;justify-content:space-between;gap:8px}
   .catName{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
   .catVal{font-size:23px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-  .catMeta{font-size:11.5px;color:var(--muted)}
+  .catMeta{font-size:12px;font-weight:400;letter-spacing:normal;color:var(--muted)}
   .catItems{font-size:11.5px;color:var(--muted);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .risk{padding:18px 20px;display:flex;flex-direction:column;gap:10px}
   .riskTitle{font-size:14px;font-weight:600;margin-bottom:2px}
   .riskRow{display:flex;align-items:center;gap:9px;font-size:13px}
   .riskRow .dot{flex:none}
-  .riskRow .rl{flex:1}
-  .riskRow .rv{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
-  .riskVal{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
+  .riskRow .rl{width:110px}
+  .riskRow .count{width:22px;color:var(--muted)}
+  .riskRow .bar{flex:1;height:5px}
+  .riskRow i{border-radius:4px}
+  .riskRow .rv{width:70px;text-align:right;font-size:12.5px;font-variant-numeric:tabular-nums}
   .dot{width:9px;height:9px;border-radius:50%;flex:none}
   .filters{padding:12px;display:flex;flex-direction:column;gap:10px}
   .chips{display:flex;gap:2px;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:3px;align-self:flex-start}
@@ -112,6 +118,8 @@
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
+  <symbol id="drive" viewBox="0 0 24 24"><rect x="2" y="12" width="20" height="8" rx="2"/><path d="m2 14 3-9a2 2 0 0 1 2-1h10a2 2 0 0 1 2 1l3 9M6 16h.01M10 16h.01"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="m3 6 2 2 4-4m-6 12 2 2 4-4M13 6h8M13 16h8"/></symbol>
   <symbol id="folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="m15 13-4 4m0-4 4 4"/></symbol>
   <symbol id="db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></symbol>
   <symbol id="file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 11v4m0 3h.01"/></symbol>
@@ -138,27 +146,30 @@
 const icon = (id, cls="i") => `<svg class="${cls}"><use href="#${id}"/></svg>`;
 const mesh = (kind) => `<span class="dot" style="background:var(--${kind})"></span>`;
 
-const header = ({deep=true, selected="2.4 GB", count="6 of 48", pct=7}={}) => `
+const header = ({selected="2.4 GB", count=6, trash=""}={}) => `
+  <div class="heroTop">
+    <div>
+      <h1>Machine Cleaner</h1>
+      <div class="scanline">${icon("laptop","i sm")} studio-mac · Deep scan · just now</div>
+    </div>
+    <div class="actions">
+      <div class="btn ghost">${icon("refresh","i sm")} Quick scan</div>
+      <div class="btn">${icon("search","i sm")} Deep scan</div>
+    </div>
+  </div>
   <div class="card hero">
-    <div class="heroTop">
-      <div>
-        <div class="eyebrow">STUDIO-MAC</div>
-        <h1>Machine Cleaner</h1>
-        <div class="scanline">${deep ? "Deep scan · just now" : "Quick scan · just now"}</div>
-      </div>
-      <div class="actions">
-        <div class="btn">${icon("refresh","i sm")} Quick scan</div>
-        <div class="btn">${icon("search","i sm")} Deep scan</div>
-      </div>
+    <div>
+      <div class="label">${icon("drive")} Paseo drive</div>
+      <div class="sub"><span class="big">174 GB</span> available <span class="last">80% used</span></div>
+      <div class="bar"><i style="width:79.66%"></i><i class="reserved" style="width:1.61%"></i></div>
+      <div class="sub">740 GB used · 15.0 GB reserved <span class="last">929 GB total</span></div>
     </div>
     <div class="selected">
-      <div>
-        <div class="label">SELECTED TO FREE</div>
-        <div class="big">${selected}</div>
-        <div class="sub">${count} selected · 35.4 GB found</div>
-      </div>
+      <div class="label">${icon("list")} Selected for cleanup</div>
+      <div class="big">${selected}</div>
+      <div class="sub"><span style="color:var(--fg)">Up to ${trash ? "1.4 GB" : selected} freed now</span>${trash}</div>
+      <div class="sub">${count} of 48 items · 35.4 GB found</div>
     </div>
-    <div class="bar"><i style="width:${pct}%"></i></div>
   </div>`;
 
 const tabs = (active) => `<div class="tabs">
@@ -171,39 +182,32 @@ const cats = `
   <div class="cats">
     <div class="card cat">
       <div class="catTop"><div class="catName">${icon("folder")} Paseo artifacts</div>${icon("chev","i sm")}</div>
-      <div class="catVal">1.8 GB</div>
-      <div class="catMeta">19 items · 0 unmeasured</div>
-      <div class="catItems">checkout-fix · tidy-fox · stale-plugin</div>
+      <div class="catVal">1.8 GB <span class="catMeta">19 items</span></div>
+      <div class="catItems">tidy-fox · checkout-fix</div>
     </div>
     <div class="card cat">
       <div class="catTop"><div class="catName">${icon("db")} Developer caches</div>${icon("chev","i sm")}</div>
-      <div class="catVal">31.9 GB</div>
-      <div class="catMeta">26 items · 2 unmeasured</div>
-      <div class="catItems">uv cache · Gradle caches · pnpm store</div>
+      <div class="catVal">31.9 GB <span class="catMeta">26 items</span></div>
+      <div class="catItems">uv cache · Gradle caches</div>
     </div>
     <div class="card cat">
       <div class="catTop"><div class="catName">${icon("file")} Large files</div>${icon("chev","i sm")}</div>
-      <div class="catVal">1.7 GB</div>
-      <div class="catMeta">3 items</div>
-      <div class="catItems">Xcode_16.xip · Paseo.dmg · demo.mov</div>
+      <div class="catVal">1.7 GB <span class="catMeta">3 items</span></div>
+      <div class="catItems">archive.zip · demo.mov</div>
     </div>
   </div>`;
 
-const coverage = `
-  <div class="card risk">
-    <div class="riskTitle">Scan coverage</div>
-    <div class="riskRow"><span class="rl">Paseo home</span><span class="rv">/Users/demo/.paseo</span></div>
-    <div class="riskRow"><span class="rl">Worktrees</span><span class="rv">/Users/demo/.paseo/worktrees</span></div>
-    <div class="riskRow"><span class="rl">Large-file roots</span><span class="rv">~/Downloads, ~/Desktop</span></div>
-    <div class="riskRow"><span class="rl">Caches measured</span><span class="rv">24 of 26 · 2 timed out</span></div>
+const riskRow = (color, label, count, gb) => `
+  <div class="riskRow">${mesh(color)}<span class="rl">${label}</span><span class="count">${count}</span>
+    <div class="bar"><i style="background:var(--${color});width:${100*gb/35.4}%"></i></div>
+    <span class="rv">${gb} GB</span>
   </div>`;
-
 const risk = `
   <div class="card risk">
     <div class="riskTitle">Risk breakdown</div>
-    <div class="riskRow">${mesh("green")}<span class="rl">Safe to remove</span><span class="rv">26 · 31.9 GB</span></div>
-    <div class="riskRow">${mesh("orange")}<span class="rl">Review first</span><span class="rv">19 · 1.8 GB</span></div>
-    <div class="riskRow">${mesh("red")}<span class="rl">Data can be lost</span><span class="rv">3 · 1.7 GB</span></div>
+    ${riskRow("green","Safe to remove",26,24.7)}
+    ${riskRow("orange","Review first",18,8.6)}
+    ${riskRow("red","Data can be lost",4,2.1)}
   </div>`;
 
 const filters = (cat="Paseo", risk="All risk", count=19) => `
@@ -264,12 +268,12 @@ const cachesGroup = `
     <div class="groupHead">
       <div class="check"></div>
       <div style="flex:1">
-        <div class="groupTitle">${icon("db")} Developer caches<span class="groupCount">2/26 · 18.9 GB</span></div>
+        <div class="groupTitle">${icon("db")} Developer caches<span class="groupCount">2/26 · 31.9 GB</span></div>
         <div class="groupDesc">Package-manager and build caches found on this machine. Each tool downloads or rebuilds them on demand. Selected only when you ask.</div>
       </div>
     </div>
     <div class="rows">
-      ${cacheRow("uv cache","uv","15.9 GB","2 days ago",true,"safe","re-downloaded on the next uv sync")}
+      ${cacheRow("uv cache","uv","10.5 GB","2 days ago",true,"safe","re-downloaded on the next uv sync")}
       ${cacheRow("Gradle caches","Gradle","8.4 GB","5 days ago",true,"safe","the next Gradle build re-resolves dependencies")}
       ${cacheRow("pnpm store","pnpm","3.1 GB","3 days ago",false,"safe","rebuilt on the next pnpm install")}
       ${cacheRow("npm cache","npm","2.1 GB","1 day ago",false,"safe","re-downloaded on the next install")}
@@ -349,11 +353,13 @@ const modal = `
 const screen = new URLSearchParams(location.search).get("screen") || "overview";
 let html = "";
 if (screen === "overview") {
-  html = header() + tabs("overview") + cats + risk + coverage;
+  document.getElementById("app").classList.add("overview");
+  html = header({trash:"1.0 GB to Trash"}) + tabs("overview") + cats + risk
+    + '<div class="star">Star Machine Cleaner on GitHub</div>';
 } else if (screen === "caches") {
-  html = header({selected:"18.9 GB", count:"2 of 26", pct:56}) + tabs("findings") + filters("Caches","All risk",26) + cachesGroup + actionbar;
+  html = header({selected:"18.9 GB", count:2}) + tabs("findings") + filters("Caches","All risk",26) + cachesGroup + actionbar;
 } else if (screen === "worktrees") {
-  html = header({selected:"1.4 GB", count:"1 of 2", pct:4}) + tabs("findings") + filters("Paseo","All risk",2) + worktreesGroup + worktreeActionbar + modal;
+  html = header({selected:"1.4 GB", count:1}) + tabs("findings") + filters("Paseo","All risk",2) + worktreesGroup + worktreeActionbar + modal;
 } else {
   html = header() + tabs("operations");
 }

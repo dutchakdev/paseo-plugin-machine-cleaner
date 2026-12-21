@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.2.0 - 2026-12-21
+
+### Added
+
+- The host summary shows available, used and reserved space on the drive that holds Paseo data.
+  It refreshes every minute while open, on scan and after cleanup. The low-space warning appears
+  at 10% available or 20 GB, whichever is smaller.
+- The selection summary separates space that cleanup can free immediately from files going to the Trash.
+
+### Changed
+
+- The Overview shows how much space each risk group accounts for. The bars span the full row on
+  compact screens and at larger font sizes. Compact screens use shorter category rows, and scan
+  progress shows which checks are still running.
+
 ## 1.1.4 - 2026-12-14
 
 ### Changed

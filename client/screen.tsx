@@ -3,15 +3,17 @@ import { useRpc } from "@getpaseo/plugin/client";
 import { ExternalLink, Icon, Modal, useToast } from "@getpaseo/plugin/client/ui";
 import { createContext, useContext, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text as NativeText, type TextProps, StyleSheet, TextInput, View } from "react-native";
-import type { Artifact, ArtifactFact, CleanupGroup } from "../shared/cleanup";
+import type { Artifact, ArtifactFact, CleanupGroup, DiskUsage } from "../shared/cleanup";
 import {
   cachesRpc,
   cleanItemRpc,
+  diskUsageRpc,
   largeFilesRpc,
   measureRpc,
   scanRpc,
 } from "../shared/cleanup";
 import { formatBytes, formatWhen, isoToMs } from "../shared/format";
+import { estimateSelection, isLowSpace } from "./space";
 import {
   cleanSelected,
   configure,
@@ -217,6 +219,8 @@ function Segmented<T extends string>({
       accessibilityRole="radiogroup"
       accessibilityLabel={label}
       style={{
+        alignSelf: "flex-start",
+        maxWidth: "100%",
         flexDirection: "row",
         flexWrap: "wrap",
         gap: 2,
@@ -238,7 +242,7 @@ function Segmented<T extends string>({
             disabled={disabled}
             onPress={() => onChange(option.id)}
             style={({ pressed }) => ({
-              height: 28,
+              minHeight: 28,
               paddingHorizontal: 11,
               justifyContent: "center",
               borderRadius: 7,
@@ -441,30 +445,40 @@ function CategoryCard({
   groups,
   status,
   colors,
+  compact,
   onOpen,
 }: {
   id: Exclude<CategoryId, "all">;
   groups: readonly CleanupGroup[];
-  status: "ready" | "pending" | "empty";
+  status: "ready" | "pending" | "unchecked";
   colors: Colors;
+  compact: boolean;
   onOpen(): void;
 }) {
   const meta = CATEGORY_META[id];
   const items = groups.flatMap((group) => group.items);
   const bytes = items.reduce((sum, item) => sum + (item.bytesKnown ? item.bytes : 0), 0);
   const unknown = items.filter((item) => !item.bytesKnown).length;
-  const top = [...items].sort((left, right) => right.bytes - left.bytes).slice(0, 2);
+  const top = compact ? [] : items
+    .filter((item) => item.bytesKnown)
+    .sort((left, right) => right.bytes - left.bytes)
+    .slice(0, 2);
+  const size = status === "ready" && (items.length === 0 || unknown < items.length) ? formatBytes(bytes) : "—";
+  const count = `${items.length} item${items.length === 1 ? "" : "s"}`;
+  const detail = status === "ready"
+    ? count + (unknown ? ` · ${unknown} unmeasured` : "")
+    : status === "unchecked" ? "Deep scan only" : "Scanning…";
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Open ${meta.title}`}
+      accessibilityLabel={`${meta.title}, ${size}, ${detail}`}
       onPress={onOpen}
       style={({ pressed }) => ({
         flexGrow: 1,
-        flexBasis: 220,
+        flexBasis: compact ? "100%" : 195,
         minWidth: 0,
         gap: 6,
-        padding: 14,
+        padding: compact ? 12 : 14,
         borderRadius: 12,
         borderWidth: 1,
         borderColor: colors.border,
@@ -472,23 +486,27 @@ function CategoryCard({
       })}
     >
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
-          <Icon name={meta.icon} size={16} color={colors.foregroundMuted} />
+        <Icon name={meta.icon} size={16} color={colors.foregroundMuted} />
+        <View style={{ flex: 1, gap: 3 }}>
           <Text style={{ color: colors.foreground, fontSize: 14, fontWeight: "600" }}>{meta.title}</Text>
+          {compact ? <Text style={{ color: colors.foregroundMuted, fontSize: 12 }}>{detail}</Text> : null}
         </View>
+        {compact ? <Text style={{ color: colors.foreground, fontSize: 16, fontWeight: "600" }}>{size}</Text> : null}
         <Icon name="ChevronRight" size={15} color={colors.foregroundMuted} />
       </View>
-      <Text style={{ color: colors.foreground, fontSize: 20, fontWeight: "700", fontVariant: ["tabular-nums"] }}>
-        {status === "pending" ? "—" : formatBytes(bytes)}
-      </Text>
-      <Text style={{ color: colors.foregroundMuted, fontSize: 11.5 }}>
-        {status === "pending"
-          ? "Scanning…"
-          : `${items.length} item${items.length === 1 ? "" : "s"}${unknown > 0 ? ` · ${unknown} unmeasured` : ""}`}
-      </Text>
-      <Text numberOfLines={2} style={{ color: colors.foregroundMuted, fontSize: 11.5, lineHeight: 15 }}>
-        {top.length > 0 ? top.map((item) => item.title).join(" · ") : meta.description}
-      </Text>
+      {!compact ? (
+        <>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 8 }}>
+            <Text style={{ color: colors.foreground, fontSize: 20, fontWeight: "700", fontVariant: ["tabular-nums"] }}>
+              {size}
+            </Text>
+            <Text style={{ color: colors.foregroundMuted, fontSize: 12 }}>{detail}</Text>
+          </View>
+          <Text numberOfLines={2} style={{ color: colors.foregroundMuted, fontSize: 12, lineHeight: 16 }}>
+            {top.length > 0 ? top.map((item) => item.title).join(" · ") : meta.description}
+          </Text>
+        </>
+      ) : null}
     </Pressable>
   );
 }
@@ -496,23 +514,117 @@ function CategoryCard({
 function RiskRow({
   label,
   bytes,
-  count,
+  totalBytes,
+  items,
   risk,
   colors,
+  stacked,
 }: {
   label: string;
   bytes: number;
-  count: number;
+  totalBytes: number;
+  items: readonly Artifact[];
   risk: Artifact["risk"];
   colors: Colors;
+  stacked: boolean;
 }) {
+  const matches = items.filter((item) => item.risk === risk);
+  const measured = matches.length === 0 || matches.some((item) => item.bytesKnown);
+  const share = totalBytes > 0 ? 100 * bytes / totalBytes : 0;
+  const color = riskColor(risk, colors);
+  const meter = (
+    <View style={{ flex: stacked ? undefined : 1, height: 5, borderRadius: 3, backgroundColor: colors.surface2 }}>
+      <View style={{ width: `${share}%`, height: 5, borderRadius: 3, backgroundColor: color }} />
+    </View>
+  );
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: riskColor(risk, colors) }} />
-      <Text style={{ color: colors.foreground, fontSize: 12.5, flex: 1 }}>{label}</Text>
-      <Text style={{ color: colors.foregroundMuted, fontSize: 12, fontVariant: ["tabular-nums"] }}>
-        {count} · {formatBytes(bytes)}
-      </Text>
+    <View style={{ gap: 6 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
+        <Text style={{ color: colors.foreground, fontSize: 12.5, flexBasis: stacked ? undefined : 108, flexShrink: 1 }}>
+          {label}
+        </Text>
+        <Text style={{ color: colors.foregroundMuted, fontSize: 12, fontVariant: ["tabular-nums"], minWidth: 18 }}>
+          {stacked ? `(${matches.length})` : matches.length}
+        </Text>
+        {stacked ? null : meter}
+        <Text style={{ color: colors.foreground, fontSize: 12.5, minWidth: 70, marginLeft: "auto", textAlign: "right", fontVariant: ["tabular-nums"] }}>
+          {measured ? formatBytes(bytes) : "—"}
+        </Text>
+      </View>
+      {stacked ? meter : null}
+    </View>
+  );
+}
+
+const DISK_REFRESH_MS = 60_000;
+
+function DiskMeter({ colors, token, cleaning }: { colors: Colors; token: string; cleaning: boolean }) {
+  const readDisk = useRpc(diskUsageRpc);
+  const [disk, setDisk] = useState<DiskUsage | null>();
+
+  useEffect(() => {
+    if (cleaning) return;
+    let active = true;
+    async function refresh() {
+      const result = await readDisk({}).catch(() => null);
+      if (!active) return;
+      setDisk(result);
+      timer = setTimeout(refresh, DISK_REFRESH_MS);
+    }
+    // Opening the screen can replace the scan token in the same render cycle.
+    let timer = setTimeout(refresh, 0);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [readDisk, token, cleaning]);
+
+  const usedPercent = disk ? 100 * disk.usedBytes / disk.totalBytes : 0;
+  const reserved = disk ? disk.totalBytes - disk.usedBytes - disk.availableBytes : 0;
+  const low = disk && isLowSpace(disk);
+  const color = low ? colors.statusWarning : colors.foregroundMuted;
+  const caption = { color: colors.foregroundMuted, fontSize: 12 } as const;
+
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
+        <Icon name="HardDrive" size={16} color={colors.foregroundMuted} />
+        <Text style={{ color: colors.foreground, fontSize: 13, fontWeight: "600" }}>Paseo drive</Text>
+        {low ? <Text style={{ color, fontSize: 12, fontWeight: "600" }}>Low space</Text> : null}
+      </View>
+      {disk ? (
+        <>
+          <View style={{ flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", columnGap: 6 }}>
+            <Text style={{ fontSize: 28, fontWeight: "700", color: colors.foreground, fontVariant: ["tabular-nums"] }}>
+              {formatBytes(disk.availableBytes)}
+            </Text>
+            <Text style={caption}>available</Text>
+            <Text style={{ ...caption, marginLeft: "auto" }}>{Math.round(usedPercent)}% used</Text>
+          </View>
+          <View
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel="Disk space used"
+            aria-valuemin={0}
+            aria-valuenow={Math.round(usedPercent)}
+            aria-valuemax={100}
+            style={{ flexDirection: "row", height: 9, overflow: "hidden", borderRadius: 5, backgroundColor: colors.surface2 }}
+          >
+            <View style={{ width: `${usedPercent}%`, backgroundColor: color }} />
+            {reserved > 0 ? (
+              <View style={{ width: `${100 * reserved / disk.totalBytes}%`, backgroundColor: colors.foregroundMuted, opacity: 0.5 }} />
+            ) : null}
+          </View>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 8, rowGap: 3 }}>
+            <Text style={caption}>{formatBytes(disk.usedBytes)} used</Text>
+            {reserved > 0 ? <Text style={caption}>·  {formatBytes(reserved)} reserved</Text> : null}
+            <Text style={{ ...caption, marginLeft: "auto" }}>{formatBytes(disk.totalBytes)} total</Text>
+          </View>
+        </>
+      ) : (
+        <Text style={caption}>{disk === null ? "Disk usage unavailable" : "Reading disk usage…"}</Text>
+      )}
     </View>
   );
 }
@@ -535,6 +647,8 @@ export function CleanerScreen(props: PluginScreenProps) {
 function CleanerContent({ theme, layout, host }: PluginScreenProps) {
   const colors = theme.colors;
   const compact = layout.compact;
+  const fontScale = useContext(FontScale);
+  const stackRiskBars = compact || fontScale > 1.15;
   const toast = useToast();
 
   const scanRpcFn = useRpc(scanRpc);
@@ -609,14 +723,11 @@ function CleanerContent({ theme, layout, host }: PluginScreenProps) {
 
   const items = useMemo(() => (scan ? scan.groups.flatMap((group) => group.items) : []), [scan]);
   const selectedItems = useMemo(() => items.filter((item) => selected.has(item.id)), [items, selected]);
-  const selectedBytes = useMemo(
-    () => selectedItems.reduce((sum, item) => sum + (item.bytesKnown ? item.bytes : 0), 0),
+  const { selectedBytes, immediateBytes, trashBytes, unknownCount } = useMemo(
+    () => estimateSelection(selectedItems),
     [selectedItems],
   );
-  const trashBytes = selectedItems.reduce(
-    (sum, item) => sum + (item.kind === "large-file" && item.bytesKnown ? item.bytes : 0), 0,
-  );
-  const unknownCount = selectedItems.filter((item) => !item.bytesKnown).length;
+  const selectedSize = selectedBytes === null ? "—" : formatBytes(selectedBytes);
   const destructiveItems = useMemo(
     () => selectedItems.filter((item) => item.risk === "destructive"),
     [selectedItems],
@@ -669,28 +780,26 @@ function CleanerContent({ theme, layout, host }: PluginScreenProps) {
     setTab("findings");
   }, []);
 
+  const hasMeasurements = items.length === 0 || items.some((item) => item.bytesKnown);
   const scanLabel = scan
-    ? `${scan.mode === "deep" ? "Deep" : "Quick"} scan · ${formatWhen(
-        isoToMs(snapshot.updatedAt ?? scan.scannedAt) ?? Date.now(),
-      )}`
-    : snapshot.busy
-      ? "Scanning…"
-      : "Not scanned yet";
-  const percent = scan && scan.totalBytes > 0 ? Math.min(100, (selectedBytes / scan.totalBytes) * 100) : 0;
-  const hasUnknownSize = items.some((item) => !item.bytesKnown);
+    ? `${scan.mode === "deep" ? "Deep" : "Quick"} scan · ${formatWhen(isoToMs(scan.scannedAt) ?? Date.now())}`
+    : "Not scanned yet";
+  const phaseLabels = {
+    quick: "Reading Paseo state…",
+    filesAndCaches: "Scanning caches and large files…",
+    caches: "Scanning caches…",
+    large: "Scanning large files…",
+    measure: "Measuring sizes…",
+    clean: "Cleaning…",
+  };
   const phaseLabel = progress
     ? `${progress.label} · ${progress.current}/${progress.total}`
-    : phase === "quick"
-      ? "Reading Paseo state…"
-      : phase === "caches"
-        ? "Measuring caches and scanning large files…"
-        : phase === "large"
-          ? "Scanning large files…"
-          : phase === "measure"
-            ? "Measuring worktree sizes…"
-            : phase === "clean"
-              ? "Cleaning…"
-              : null;
+    : phase && phaseLabels[phase];
+  const categoryStatus = (part: "caches" | "large") => {
+    if (scan?.mode === "quick") return "unchecked";
+    if (phase === "filesAndCaches" || phase === part) return "pending";
+    return "ready";
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface0 }}>
@@ -705,112 +814,94 @@ function CleanerContent({ theme, layout, host }: PluginScreenProps) {
           alignSelf: "center",
         }}
       >
-        <View style={{ ...card, padding: compact ? 14 : 18 }}>
-          <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={{ color: colors.foregroundMuted, fontSize: 11.5, fontWeight: "600", letterSpacing: 0.4 }}>
-                {host.label.toUpperCase()}
+        <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+          <View style={{ flexGrow: 1, flexBasis: 260, minWidth: 0, gap: 4 }}>
+            <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: compact ? 22 : 25, fontWeight: "700" }}>
+              Machine Cleaner
+            </Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+              <Icon name="Monitor" size={14} color={colors.foregroundMuted} />
+              <Text numberOfLines={1} style={{ color: colors.foregroundMuted, fontSize: 12, flexShrink: 1 }}>
+                {host.label}
               </Text>
-              <Text style={{ color: colors.foreground, fontSize: compact ? 24 : 28, fontWeight: "700", marginTop: 2 }}>
-                Machine Cleaner
+              <Text style={{ color: colors.foregroundMuted, fontSize: 12 }}>·</Text>
+              <Text accessibilityLiveRegion="polite" style={{ color: colors.foregroundMuted, fontSize: 12, flexShrink: 1 }}>
+                {phaseLabel ?? scanLabel}
               </Text>
-              <Text style={{ color: colors.foregroundMuted, fontSize: 12, marginTop: 2 }}>{scanLabel}</Text>
-            </View>
-            <View style={{ gap: 6 }}>
-              <ActionButton
-                label="Quick scan"
-                icon="RefreshCw"
-                variant="secondary"
-                onPress={() => void runQuick()}
-                busy={busy === "quick"}
-                disabled={busy !== null}
-                colors={colors}
-                compact={compact}
-              />
-              <ActionButton
-                label="Deep scan"
-                icon="Search"
-                variant="secondary"
-                onPress={() => void runDeep()}
-                busy={busy === "deep"}
-                disabled={busy !== null}
-                colors={colors}
-                compact={compact}
-              />
+              {scan?.partial && !busy ? (
+                <Text style={{ color: colors.statusWarning, fontSize: 12 }}>· Partial scan</Text>
+              ) : null}
             </View>
           </View>
-
-          <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12, marginTop: 14 }}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: colors.foregroundMuted, fontSize: 11.5, fontWeight: "600", letterSpacing: 0.4 }}>
-                SELECTED TO FREE
-              </Text>
-              <Text
-                style={{
-                  color: colors.foreground,
-                  fontSize: compact ? 30 : 36,
-                  fontWeight: "700",
-                  marginTop: 2,
-                  fontVariant: ["tabular-nums"],
-                }}
-              >
-                {formatBytes(selectedBytes)}
-              </Text>
-              <Text style={{ color: colors.foregroundMuted, fontSize: 12, marginTop: 2 }}>
-                {selectedItems.length} of {items.length} selected
-                {scan
-                  ? scan.sizesMeasured
-                    ? ` · ${formatBytes(scan.totalBytes)} found`
-                    : scan.mode === "deep"
-                      ? " · some sizes unavailable"
-                      : " · sizes not measured yet"
-                  : ""}
-              </Text>
-            </View>
-            {scan && scan.partial ? (
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-                <Icon name="AlertTriangle" size={14} color={colors.statusWarning} />
-                <Text style={{ color: colors.statusWarning, fontSize: 11.5 }}>Partial scan</Text>
-              </View>
-            ) : null}
-          </View>
-
-          <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.surface2, marginTop: 12 }}>
-            <View
-              style={{ height: 6, borderRadius: 3, backgroundColor: colors.accent, width: `${percent}%` }}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            <ActionButton
+              label="Quick scan"
+              icon="RefreshCw"
+              variant="ghost"
+              onPress={runQuick}
+              busy={busy === "quick"}
+              disabled={busy !== null}
+              colors={colors}
+              compact
+            />
+            <ActionButton
+              label="Deep scan"
+              icon="Search"
+              variant="secondary"
+              onPress={runDeep}
+              busy={busy === "deep"}
+              disabled={busy !== null}
+              colors={colors}
+              compact
             />
           </View>
+        </View>
 
-          {busy !== null && phaseLabel ? (
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10 }}>
-              <ActivityIndicator size="small" color={colors.accent} />
-              <Text style={{ color: colors.foregroundMuted, fontSize: 12 }}>{phaseLabel}</Text>
+        <View style={{ ...card, flexDirection: compact ? "column" : "row", padding: compact ? 14 : 18, gap: compact ? 14 : 22 }}>
+          <View style={compact ? undefined : { flex: 1.55 }}>
+            <DiskMeter key={host.id} colors={colors} token={snapshot.token} cleaning={busy === "clean"} />
+          </View>
+          <View style={{ backgroundColor: colors.border, ...(compact ? { height: 1 } : { width: 1 }) }} />
+          <View style={{ flex: compact ? undefined : 1, gap: 8 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
+              <Icon name="ListChecks" size={16} color={colors.foregroundMuted} />
+              <Text style={{ color: colors.foreground, fontSize: 13, fontWeight: "600", flexShrink: 1 }}>
+                Selected for cleanup
+              </Text>
             </View>
-          ) : null}
-
-          {scan && !scan.sizesMeasured && !busy ? (
-            <Text style={{ color: colors.foregroundMuted, fontSize: 11.5, marginTop: 10, lineHeight: 16 }}>
-              {scan.mode === "deep"
-                ? "Some folder sizes could not be measured within the time limit. Run Deep scan again to retry."
-                : "Run a deep scan to measure worktrees, developer caches and large files."}
-              {hasUnknownSize ? " Items without a size show —." : ""}
+            <Text style={{ color: colors.foreground, fontSize: 28, fontWeight: "700", fontVariant: ["tabular-nums"] }}>
+              {scan ? selectedSize : "—"}
             </Text>
-          ) : null}
-
-          {scan && scan.mode === "quick" ? (
-            <Text style={{ color: colors.foregroundMuted, fontSize: 11.5, marginTop: 10, lineHeight: 16 }}>
-              Quick scan covers Paseo artifacts. Run a deep scan to measure developer caches and large files.
-            </Text>
-          ) : null}
+            {selectedItems.length > 0 && (immediateBytes !== null || trashBytes > 0) ? (
+              <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 3 }}>
+                {immediateBytes !== null ? (
+                  <Text style={{ color: colors.foreground, fontSize: 12 }}>
+                    {immediateBytes > 0 ? "Up to " : ""}{formatBytes(immediateBytes)} freed now
+                  </Text>
+                ) : null}
+                {trashBytes > 0 ? (
+                  <Text style={{ color: colors.foregroundMuted, fontSize: 12 }}>
+                    {formatBytes(trashBytes)} to Trash
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
+            {scan ? (
+              <Text style={{ color: colors.foregroundMuted, fontSize: 12, marginTop: "auto" }}>
+                {selectedItems.length} of {items.length} items
+                {hasMeasurements ? ` · ${formatBytes(scan.totalBytes)} found` : ""}
+                {unknownCount > 0 ? ` · ${unknownCount} unmeasured` : ""}
+              </Text>
+            ) : (
+              <Text style={{ color: colors.foregroundMuted, fontSize: 12 }}>{busy ? "Waiting for results…" : "No results"}</Text>
+            )}
+          </View>
         </View>
 
         <Segmented<TabId>
           value={tab}
           options={TAB_OPTIONS}
-          onChange={(next) => {
-            setTab(next);
-            if (next === "findings" && category === "all" && items.length > 0) setCategory("all");
-          }}
+          onChange={setTab}
           colors={colors}
           label="Machine Cleaner sections"
         />
@@ -843,6 +934,7 @@ function CleanerContent({ theme, layout, host }: PluginScreenProps) {
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
               <CategoryCard
                 id="paseo"
+                compact={compact}
                 groups={categoryGroups.paseo}
                 status="ready"
                 colors={colors}
@@ -850,27 +942,17 @@ function CleanerContent({ theme, layout, host }: PluginScreenProps) {
               />
               <CategoryCard
                 id="caches"
+                compact={compact}
                 groups={categoryGroups.caches}
-                status={
-                  categoryGroups.caches.length > 0
-                    ? "ready"
-                    : busy === "deep" || scan.mode !== "deep"
-                      ? "pending"
-                      : "empty"
-                }
+                status={categoryStatus("caches")}
                 colors={colors}
                 onOpen={() => openCategory("caches")}
               />
               <CategoryCard
                 id="large-files"
+                compact={compact}
                 groups={categoryGroups["large-files"]}
-                status={
-                  categoryGroups["large-files"].length > 0
-                    ? "ready"
-                    : busy === "deep" || scan.mode !== "deep"
-                      ? "pending"
-                      : "empty"
-                }
+                status={categoryStatus("large")}
                 colors={colors}
                 onOpen={() => openCategory("large-files")}
               />
@@ -880,22 +962,28 @@ function CleanerContent({ theme, layout, host }: PluginScreenProps) {
               <Text style={{ color: colors.foreground, fontSize: 14, fontWeight: "600" }}>Risk breakdown</Text>
               <RiskRow
                 label="Safe to remove"
+                stacked={stackRiskBars}
                 bytes={scan.summary.safeBytes}
-                count={items.filter((item) => item.risk === "safe").length}
+                totalBytes={scan.totalBytes}
+                items={items}
                 risk="safe"
                 colors={colors}
               />
               <RiskRow
                 label="Review first"
+                stacked={stackRiskBars}
                 bytes={scan.summary.reviewBytes}
-                count={items.filter((item) => item.risk === "review").length}
+                totalBytes={scan.totalBytes}
+                items={items}
                 risk="review"
                 colors={colors}
               />
               <RiskRow
                 label="Data can be lost"
+                stacked={stackRiskBars}
                 bytes={scan.summary.destructiveBytes}
-                count={items.filter((item) => item.risk === "destructive").length}
+                totalBytes={scan.totalBytes}
+                items={items}
                 risk="destructive"
                 colors={colors}
               />
@@ -1033,7 +1121,7 @@ function CleanerContent({ theme, layout, host }: PluginScreenProps) {
               <Text style={{ color: colors.foreground, fontSize: 14, fontWeight: "600" }}>Last scan</Text>
               <Text style={{ color: colors.foregroundMuted, fontSize: 12 }}>
                 {scan.mode === "deep" ? "Deep" : "Quick"} scan ·{" "}
-                {formatWhen(isoToMs(snapshot.updatedAt ?? scan.scannedAt) ?? Date.now())} ·{" "}
+                {formatWhen(isoToMs(scan.scannedAt) ?? Date.now())} ·{" "}
                 {Math.round(scan.durationMs / 100) / 10}s
               </Text>
               <Text style={{ color: colors.foregroundMuted, fontSize: 11.5 }}>Paseo home: {scan.home}</Text>
@@ -1140,7 +1228,7 @@ function CleanerContent({ theme, layout, host }: PluginScreenProps) {
         >
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={{ color: colors.foreground, fontSize: 13, fontWeight: "600" }}>
-              {selectedItems.length} selected · {formatBytes(selectedBytes)}
+              {selectedItems.length} selected · {selectedSize}
             </Text>
             <Text style={{ color: colors.foregroundMuted, fontSize: 11 }}>
               {destructiveItems.length} risky · {reviewItems.length} to review
@@ -1289,7 +1377,9 @@ function CleanerContent({ theme, layout, host }: PluginScreenProps) {
         <Modal.Content>
           <Text style={{ color: colors.foreground, fontSize: 14, lineHeight: 20 }}>
             Clean {selectedItems.length} item{selectedItems.length === 1 ? "" : "s"}?
-            {"\n"}Estimated space freed now{unknownCount > 0 ? " (measured items only)" : ""}: up to {formatBytes(selectedBytes - trashBytes)}.
+            {immediateBytes !== null ? (
+              `\nEstimated space freed now${unknownCount > 0 ? " (measured items only)" : ""}: ${immediateBytes > 0 ? "up to " : ""}${formatBytes(immediateBytes)}.`
+            ) : ""}
             {trashBytes > 0 ? `\nMoved to Trash: ${formatBytes(trashBytes)}.` : ""}
             {unknownCount > 0 ? `\nSize unknown for ${unknownCount} selected item${unknownCount === 1 ? "" : "s"}.` : ""}
           </Text>
@@ -1321,11 +1411,14 @@ function CleanerContent({ theme, layout, host }: PluginScreenProps) {
             {scan?.groups
               .map((group) => ({ group, chosen: group.items.filter((item) => selected.has(item.id)) }))
               .filter((entry) => entry.chosen.length > 0)
-              .map(({ group, chosen }) => (
-                <Text key={group.id} style={{ color: colors.foregroundMuted, fontSize: 12.5 }}>
-                  {group.title}: {chosen.length} · {formatBytes(chosen.reduce((sum, item) => sum + item.bytes, 0))}
-                </Text>
-              ))}
+              .map(({ group, chosen }) => {
+                const { selectedBytes: bytes } = estimateSelection(chosen);
+                return (
+                  <Text key={group.id} style={{ color: colors.foregroundMuted, fontSize: 12.5 }}>
+                    {group.title}: {chosen.length} · {bytes === null ? "—" : formatBytes(bytes)}
+                  </Text>
+                );
+              })}
           </View>
           {selectedItems
             .filter((item) => item.meta.dirtyFiles && item.meta.dirtyFiles !== "0")

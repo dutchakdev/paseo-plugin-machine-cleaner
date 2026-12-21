@@ -1,12 +1,13 @@
+import { statfs } from "node:fs/promises";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import type { Artifact, CleanupGroup } from "./shared/cleanup";
 import { cleanArtifact } from "./server/clean";
 import { collectCaches } from "./server/caches";
-import { isExcluded } from "./server/fs";
+import { diskUsageFromStats, isExcluded } from "./server/fs";
 import { collectLargeFiles } from "./server/large-files";
 import { paseoHome, readConfig, type ScanOptions, scanOptionsFromSettings, worktreesRoot } from "./server/options";
 import { buildCacheGroup, buildLargeFilesGroup, measureArtifacts, performScan } from "./server/scan";
-import { cachesRpc, cleanItemRpc, largeFilesRpc, measureRpc, scanRpc } from "./shared/cleanup";
+import { cachesRpc, cleanItemRpc, diskUsageRpc, largeFilesRpc, measureRpc, scanRpc } from "./shared/cleanup";
 import { cleanerSettings } from "./shared/settings";
 
 const PLAN_TTL_MS = 12 * 60 * 60 * 1000;
@@ -68,6 +69,11 @@ export default function contribute(server: PluginServerContext) {
       for (const item of group.items) plan.artifacts.set(item.id, item);
     }
   };
+
+  server.handle(diskUsageRpc, async () => {
+    const stats = await statfs(paseoHome()).catch(() => null);
+    return stats ? diskUsageFromStats(stats) : null;
+  });
 
   server.handle(scanRpc, async (input, { paseo }) => {
     const options = await readScanOptions();

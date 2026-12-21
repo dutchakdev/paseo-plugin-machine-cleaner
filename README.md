@@ -15,6 +15,10 @@ tool reports.
 
 ## Two scans, three views
 
+The disk meter tracks the drive that holds Paseo data. It warns when available space falls to
+10% or 20 GB, whichever is smaller. The selection summary estimates immediate savings across
+all selected locations and shows how much will move to the Trash separately.
+
 - Opening the screen starts a **quick scan**, then automatically continues with the **deep parts**:
   developer caches, app caches, large files, and sizes. Each part is published as soon as it
   finishes, so one slow cache cannot block the rest.
@@ -33,7 +37,7 @@ The screen has three tabs:
 
 | Tab            | Content                                                                                              |
 | -------------- | ---------------------------------------------------------------------------------------------------- |
-| **Overview**   | Category cards with size and item count, a safe/review/destructive breakdown, and scan notes          |
+| **Overview**   | Category sizes and item counts, space by risk level, and scan notes                                  |
 | **Findings**   | Filters by category, risk and text; group cards with checkboxes; details for every item; clean action |
 | **Operations** | Last scan scope and duration, warnings, and the result of the last cleanup                            |
 

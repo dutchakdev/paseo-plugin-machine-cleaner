@@ -2,12 +2,28 @@ import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { expandHome, hasSymlinkBelow, isExcluded, isInside } from "../server/fs";
+import { diskUsageFromStats, expandHome, hasSymlinkBelow, isExcluded, isInside } from "../server/fs";
 
 const temporary: string[] = [];
 
 afterEach(async () => {
   await Promise.all(temporary.splice(0).map((path) => rm(path, { recursive: true, force: true })));
+});
+
+describe("disk usage", () => {
+  it("keeps reserved space separate from both used and available space", () => {
+    expect(diskUsageFromStats({ blocks: 100, bsize: 4096, bfree: 20, bavail: 15 })).toEqual({
+      totalBytes: 409600,
+      usedBytes: 327680,
+      availableBytes: 61440,
+    });
+  });
+
+  it("distinguishes a full disk from a filesystem with no capacity data", () => {
+    const full = { blocks: 100, bsize: 4096, bfree: 0, bavail: 0 };
+    expect(diskUsageFromStats(full)).toMatchObject({ usedBytes: 409600, availableBytes: 0 });
+    expect(diskUsageFromStats({ ...full, blocks: 0 })).toBeNull();
+  });
 });
 
 describe("isInside", () => {

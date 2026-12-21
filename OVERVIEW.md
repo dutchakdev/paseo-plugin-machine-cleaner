@@ -13,6 +13,11 @@ On Paseo 0.21 and later, the screen follows the interface text size in Appearanc
 
 ## How it works
 
+The disk meter shows used, reserved and available space on the drive that holds Paseo data.
+It refreshes every minute while the screen is open, when a scan starts and after cleanup.
+The selection summary estimates how much space cleanup can free across all selected locations.
+It counts files going to the Trash separately because they still take up space.
+
 Opening the screen starts a quick scan of Paseo state. It then continues automatically with the deep
 parts: developer and app caches, large files under configured roots, and folder sizes. Each part is
 published as it finishes, so one slow cache does not block the rest. Scans continue when the screen

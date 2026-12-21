@@ -123,6 +123,19 @@ export type CleanItemResult = z.infer<typeof CleanItemResultSchema>;
 
 const tokenSchema = z.string().min(1).max(128);
 
+const DiskUsageSchema = z.object({
+  totalBytes: z.number().positive(),
+  usedBytes: z.number().nonnegative(),
+  availableBytes: z.number().nonnegative(),
+});
+export type DiskUsage = z.infer<typeof DiskUsageSchema>;
+
+export const diskUsageRpc = defineRpc({
+  name: "cleanup.disk",
+  input: z.object({}),
+  output: DiskUsageSchema.nullable(),
+});
+
 export const scanRpc = defineRpc({
   name: "cleanup.scan",
   input: z.object({ token: tokenSchema }),

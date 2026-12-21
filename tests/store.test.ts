@@ -99,6 +99,7 @@ describe("deep scan", () => {
 
     const running = startScan("deep");
     await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(getSnapshot().phase).toBe("caches");
     expect(getSnapshot().selected.has("a")).toBe(true);
     toggleItem("a");
     toggleItem("b");
@@ -106,6 +107,7 @@ describe("deep scan", () => {
     caches.resolve({ scannedAt: "", durationMs: 0, group: group("caches", [item("c", false)], "caches"), warnings: [] });
     await running;
 
+    expect(getSnapshot().phase).toBeNull();
     const { selected, busy, scan: result } = getSnapshot();
     expect(busy).toBeNull();
     expect(result?.groups.map((entry) => entry.id)).toContain("caches");

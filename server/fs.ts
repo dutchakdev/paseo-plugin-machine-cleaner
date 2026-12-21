@@ -1,10 +1,23 @@
 import { execFile } from "node:child_process";
-import { constants } from "node:fs";
+import { constants, type StatsFs } from "node:fs";
 import { access, lstat, opendir, readdir, realpath, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
+import type { DiskUsage } from "../shared/cleanup";
 
 export const MAX_CONCURRENCY = 4;
+
+/** Free blocks may include space reserved by the filesystem and unavailable to Paseo. */
+export function diskUsageFromStats(
+  { bsize, blocks, bfree, bavail }: Pick<StatsFs, "bsize" | "blocks" | "bfree" | "bavail">,
+): DiskUsage | null {
+  if (bsize <= 0 || blocks <= 0 || bfree < 0 || bfree > blocks) return null;
+  return {
+    totalBytes: blocks * bsize,
+    usedBytes: (blocks - bfree) * bsize,
+    availableBytes: Math.max(0, Math.min(bfree, bavail)) * bsize,
+  };
+}
 
 export interface RunResult {
   ok: boolean;

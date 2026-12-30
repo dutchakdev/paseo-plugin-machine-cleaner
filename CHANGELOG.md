@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1 - 2026-12-30
+
+### Fixed
+
+- Fix Windows cache scans failing with `spawn EINVAL` when looking up package manager caches.
+
 ## 1.2.0 - 2026-12-21
 
 ### Added

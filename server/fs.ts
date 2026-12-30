@@ -31,7 +31,7 @@ export async function run(
   args: string[],
   options: { cwd?: string; timeoutMs?: number; env?: Record<string, string> } = {},
 ): Promise<RunResult> {
-  return new Promise((resolvePromise) => {
+  return new Promise<RunResult>((resolvePromise) => {
     execFile(
       command,
       args,
@@ -52,6 +52,9 @@ export async function run(
         resolvePromise({ ok: !error, code, stdout: stdout ?? "", stderr: stderr ?? "" });
       },
     );
+  }).catch((error: unknown) => {
+    // execFile can throw before registering its callback (e.g. spawn EINVAL on Windows).
+    return { ok: false, code: null, stdout: "", stderr: errorMessage(error) };
   });
 }
 

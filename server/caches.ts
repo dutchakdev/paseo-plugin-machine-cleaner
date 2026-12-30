@@ -1,6 +1,6 @@
 import { lstat, readdir } from "node:fs/promises";
 import { homedir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, join, win32 } from "node:path";
 import type { Artifact, ArtifactFact } from "../shared/cleanup";
 import { formatWhen } from "../shared/format";
 import { fact, isoFrom } from "./facts";
@@ -22,8 +22,6 @@ interface CacheDefinition {
   command?: { bin: string; args: string[]; child?: string };
   candidates: string[];
 }
-
-const IS_WINDOWS = process.platform === "win32";
 
 const LOCAL_APP_DATA = process.env.LOCALAPPDATA;
 
@@ -274,11 +272,22 @@ const CACHE_DEFINITIONS: readonly CacheDefinition[] = [
  * folder inside a repository, which a cleanup would then empty.
  */
 export async function commandPath(command: { bin: string; args: string[]; child?: string }): Promise<string | null> {
-  const binaries = IS_WINDOWS
-    ? [command.bin, `${command.bin}.cmd`, `${command.bin}.exe`]
-    : [command.bin];
-  for (const bin of binaries) {
-    const result = await run(bin, command.args, { cwd: homedir(), timeoutMs: 5_000 });
+  const probes = [{ bin: command.bin, args: command.args }];
+  if (process.platform === "win32") {
+    // Node cannot execute batch shims directly. Only pass simple, fixed cache lookup
+    // arguments to cmd.exe, which interprets metacharacters even with execFile.
+    const root = process.env.SystemRoot ?? "C:\\Windows";
+    const simpleWords = [command.bin, ...command.args].every((word) => /^[\w-]+$/.test(word));
+    if (simpleWords && /^[a-z]:[\\/]/i.test(root)) {
+      const cmd = win32.join(root, "System32", "cmd.exe");
+      for (const ext of [".cmd", ".bat"]) {
+        probes.push({ bin: cmd, args: ["/d", "/c", command.bin + ext, ...command.args] });
+      }
+    }
+    probes.push({ bin: `${command.bin}.exe`, args: command.args });
+  }
+  for (const { bin, args } of probes) {
+    const result = await run(bin, args, { cwd: homedir(), timeoutMs: 5_000 });
     if (!result.ok) continue;
     const line = result.stdout
       .split(/\r?\n/)
